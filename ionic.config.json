@@ -1,0 +1,7 @@
+{
+  "name": "spolocna-kasa",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}
