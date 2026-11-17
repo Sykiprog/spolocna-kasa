@@ -56,5 +56,8 @@
     "vitest": "^5.1.0"
   },
   "prettier": "@ionic/prettier-config",
-  "description": "An Ionic project"
+  "description": "An Ionic project",
+  "overrides": {
+    "sass-embedded": "1.97.3"
+  }
 }

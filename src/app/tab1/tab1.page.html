@@ -1,15 +1,86 @@
-<ion-header [translucent]="true">
+<ion-header>
   <ion-toolbar>
-    <ion-title> Tab 1 </ion-title>
+    <ion-title>Spoločná kasa</ion-title>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">Tab 1</ion-title>
-    </ion-toolbar>
-  </ion-header>
+<ion-content class="ion-padding">
+  <main class="page">
+    <p class="eyebrow">Výdavky pod kontrolou</p>
+    <h1>Moje skupiny</h1>
 
-  <app-explore-container name="Tab 1 page"></app-explore-container>
+    <p class="intro">
+      Chata, dovolenka alebo spoločná domácnosť.
+      Maj prehľad, kto zaplatil a kto má komu koľko vrátiť.
+    </p>
+
+    <section class="form-card">
+      <h2>Nová skupina</h2>
+
+      <form (ngSubmit)="createGroup()">
+        <ion-input
+          label="Názov skupiny"
+          labelPlacement="stacked"
+          fill="outline"
+          placeholder="Napríklad Víkend na chate"
+          name="groupName"
+          maxlength="80"
+          [(ngModel)]="groupName"
+          required
+        ></ion-input>
+
+        <ion-select
+          label="Mena skupiny"
+          labelPlacement="stacked"
+          fill="outline"
+          interface="popover"
+          name="currency"
+          [(ngModel)]="currency"
+        >
+          <ion-select-option value="EUR">
+            EUR – eurá
+          </ion-select-option>
+          <ion-select-option value="CZK">
+            CZK – české koruny
+          </ion-select-option>
+        </ion-select>
+
+        @if (error()) {
+          <p class="error" role="alert">{{ error() }}</p>
+        }
+
+        @if (message()) {
+          <p class="success" role="status">{{ message() }}</p>
+        }
+
+        <ion-button
+          expand="block"
+          type="submit"
+          [disabled]="!groupName.trim()"
+        >
+          Vytvoriť skupinu
+        </ion-button>
+      </form>
+    </section>
+
+    <h2 class="list-heading">Tvoje skupiny ({{ groups().length }})</h2>
+
+    @if (groups().length === 0) {
+      <section class="empty-state">
+        <h2>Zatiaľ nemáš žiadnu skupinu</h2>
+        <p>Vytvor svoju prvú skupinu pomocou formulára vyššie.</p>
+      </section>
+    }
+
+    @for (group of groups(); track group.id) {
+      <article class="group-card">
+        <div>
+          <h3>{{ group.name }}</h3>
+          <p>Vytvorené {{ group.createdAt | date: 'd. M. y' }}</p>
+        </div>
+
+        <span class="currency">{{ group.currency }}</span>
+      </article>
+    }
+  </main>
 </ion-content>
