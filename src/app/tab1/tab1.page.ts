@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import {
   IonHeader,
   IonToolbar,
@@ -10,6 +11,8 @@ import {
   IonSelect,
   IonSelectOption,
   IonButton,
+  IonButtons,
+  IonSpinner,
 } from '@ionic/angular';
 import { GroupService } from '../services/group.service';
 import type { GroupCurrency } from '../models/group';
@@ -30,24 +33,64 @@ import type { GroupCurrency } from '../models/group';
     IonSelect,
     IonSelectOption,
     IonButton,
+    IonButtons,
+    IonSpinner,
   ],
 })
 export class Tab1Page {
   private readonly groupService = inject(GroupService);
+  private readonly router = inject(Router);
+  private loadVersion = 0;
 
   readonly groups = this.groupService.groups;
+  readonly loading = signal(false);
+  readonly saving = signal(false);
   readonly error = signal('');
   readonly message = signal('');
 
   groupName = '';
   currency: GroupCurrency = 'EUR';
 
-  createGroup(): void {
+  async ionViewWillEnter(): Promise<void> {
+    this.groupName = '';
+    this.message.set('');
+    await this.loadGroups();
+  }
+
+  async loadGroups(): Promise<void> {
+    const version = ++this.loadVersion;
+
+    this.loading.set(true);
+    this.error.set('');
+
+    try {
+      await this.groupService.loadGroups();
+    } catch (error) {
+      if (version === this.loadVersion) {
+        this.error.set(
+          error instanceof Error
+            ? error.message
+            : 'Skupiny sa nepodarilo načítať.',
+        );
+      }
+    } finally {
+      if (version === this.loadVersion) {
+        this.loading.set(false);
+      }
+    }
+  }
+
+  async createGroup(): Promise<void> {
+    if (this.saving() || this.loading()) {
+      return;
+    }
+
+    this.saving.set(true);
     this.error.set('');
     this.message.set('');
 
     try {
-      const group = this.groupService.createGroup(
+      const group = await this.groupService.createGroup(
         this.groupName,
         this.currency,
       );
@@ -60,6 +103,12 @@ export class Tab1Page {
           ? error.message
           : 'Skupinu sa nepodarilo vytvoriť.',
       );
+    } finally {
+      this.saving.set(false);
     }
+  }
+
+  async openAccount(): Promise<void> {
+    await this.router.navigateByUrl('/auth');
   }
 }

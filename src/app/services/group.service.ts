@@ -1,17 +1,72 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import type { Group, GroupCurrency } from '../models/group';
+import { SupabaseService } from './supabase.service';
+import { AuthService } from './auth.service';
+
+interface GroupRow {
+  id: string;
+  name: string;
+  currency: GroupCurrency;
+  created_at: string;
+}
+
+interface GroupList {
+  userId: string;
+  items: Group[];
+}
 
 @Injectable({
   providedIn: 'root',
 })
 export class GroupService {
-  private readonly storageKey = 'spolocna-kasa.groups.v1';
+  private readonly client = inject(SupabaseService).client;
+  private readonly auth = inject(AuthService);
 
-  private readonly groupsState = signal<Group[]>(this.loadGroups());
+  private readonly list = signal<GroupList | null>(null);
+  private requestVersion = 0;
 
-  readonly groups = this.groupsState.asReadonly();
+  readonly groups = computed(() => {
+    const list = this.list();
 
-  createGroup(name: string, currency: GroupCurrency): Group {
+    if (!list || list.userId !== this.auth.user()?.id) {
+      return [];
+    }
+
+    return list.items;
+  });
+
+  async loadGroups(): Promise<void> {
+    const userId = this.requireUser();
+    const version = ++this.requestVersion;
+
+    const { data, error } = await this.client
+      .from('groups')
+      .select('id, name, currency, created_at')
+      .order('created_at', { ascending: false });
+
+    // Staršia odpoveď nesmie prepísať novšie údaje ani iný účet.
+    if (
+      version !== this.requestVersion ||
+      this.auth.user()?.id !== userId
+    ) {
+      return;
+    }
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    this.list.set({
+      userId,
+      items: (data ?? []).map((row) => this.toGroup(row)),
+    });
+  }
+
+  async createGroup(
+    name: string,
+    currency: GroupCurrency,
+  ): Promise<Group> {
+    const userId = this.requireUser();
     const cleanName = name.trim();
 
     if (!cleanName || cleanName.length > 80) {
@@ -22,52 +77,54 @@ export class GroupService {
       throw new Error('Vyber platnú menu.');
     }
 
-    const group: Group = {
-      id: crypto.randomUUID(),
-      name: cleanName,
-      currency,
-      createdAt: new Date().toISOString(),
-    };
+    const { data, error } = await this.client
+      .from('groups')
+      .insert({
+        name: cleanName,
+        currency,
+      })
+      .select('id, name, currency, created_at')
+      .single();
 
-    const updatedGroups = [group, ...this.groupsState()];
-
-    try {
-      localStorage.setItem(this.storageKey, JSON.stringify(updatedGroups));
-    } catch {
-      throw new Error('Skupinu sa nepodarilo uložiť do zariadenia.');
+    if (error) {
+      throw new Error(error.message);
     }
 
-    this.groupsState.set(updatedGroups);
+    if (this.auth.user()?.id !== userId) {
+      throw new Error('Prihlásenie sa zmenilo. Znova načítaj skupiny.');
+    }
+
+    const group = this.toGroup(data);
+
+    this.requestVersion++;
+
+    this.list.set({
+      userId,
+      items: [
+        group,
+        ...this.groups().filter((item) => item.id !== group.id),
+      ],
+    });
 
     return group;
   }
 
-  private loadGroups(): Group[] {
-    try {
-      const stored = localStorage.getItem(this.storageKey);
-      const parsed: unknown = stored ? JSON.parse(stored) : [];
+  private requireUser(): string {
+    const userId = this.auth.user()?.id;
 
-      if (!Array.isArray(parsed)) {
-        return [];
-      }
-
-      return parsed.filter((value: unknown): value is Group => {
-        if (typeof value !== 'object' || value === null) {
-          return false;
-        }
-
-        const group = value as Partial<Group>;
-
-        return (
-          typeof group.id === 'string' &&
-          typeof group.name === 'string' &&
-          (group.currency === 'EUR' || group.currency === 'CZK') &&
-          typeof group.createdAt === 'string' &&
-          !Number.isNaN(Date.parse(group.createdAt))
-        );
-      });
-    } catch {
-      return [];
+    if (!userId) {
+      throw new Error('Najprv sa prihlás.');
     }
+
+    return userId;
+  }
+
+  private toGroup(row: GroupRow): Group {
+    return {
+      id: row.id,
+      name: row.name,
+      currency: row.currency,
+      createdAt: row.created_at,
+    };
   }
 }
