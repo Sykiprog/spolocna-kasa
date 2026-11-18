@@ -1,12 +1,18 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+
 import type { Group, GroupCurrency } from '../models/group';
-import { SupabaseService } from './supabase.service';
+
 import { AuthService } from './auth.service';
+import { SupabaseService } from './supabase.service';
+
+const GROUP_COLUMNS = 'id, name, currency, owner_id, invite_code, created_at';
 
 interface GroupRow {
   id: string;
   name: string;
   currency: GroupCurrency;
+  owner_id: string;
+  invite_code: string;
   created_at: string;
 }
 
@@ -41,14 +47,10 @@ export class GroupService {
 
     const { data, error } = await this.client
       .from('groups')
-      .select('id, name, currency, created_at')
+      .select(GROUP_COLUMNS)
       .order('created_at', { ascending: false });
 
-    // Staršia odpoveď nesmie prepísať novšie údaje ani iný účet.
-    if (
-      version !== this.requestVersion ||
-      this.auth.user()?.id !== userId
-    ) {
+    if (version !== this.requestVersion || this.auth.user()?.id !== userId) {
       return;
     }
 
@@ -62,10 +64,7 @@ export class GroupService {
     });
   }
 
-  async createGroup(
-    name: string,
-    currency: GroupCurrency,
-  ): Promise<Group> {
+  async createGroup(name: string, currency: GroupCurrency): Promise<Group> {
     const userId = this.requireUser();
     const cleanName = name.trim();
 
@@ -83,28 +82,53 @@ export class GroupService {
         name: cleanName,
         currency,
       })
-      .select('id, name, currency, created_at')
+      .select(GROUP_COLUMNS)
       .single();
 
     if (error) {
       throw new Error(error.message);
     }
 
-    if (this.auth.user()?.id !== userId) {
-      throw new Error('Prihlásenie sa zmenilo. Znova načítaj skupiny.');
+    return this.rememberGroup(data, userId);
+  }
+
+  async joinGroup(code: string): Promise<Group> {
+    const userId = this.requireUser();
+    const cleanCode = code.trim().toUpperCase();
+
+    if (!/^[0-9A-F]{12}$/.test(cleanCode)) {
+      throw new Error('Zadaj platný 12-miestny pozývací kód.');
     }
 
-    const group = this.toGroup(data);
+    const { data: groupId, error: joinError } = await this.client.rpc('join_group', {
+      p_code: cleanCode,
+    });
+
+    if (joinError) {
+      throw new Error(joinError.message);
+    }
+
+    this.ensureSameUser(userId);
+
+    const { data, error } = await this.client.from('groups').select(GROUP_COLUMNS).eq('id', groupId).single();
+
+    if (error) {
+      throw new Error('Členstvo bolo uložené, ale skupinu sa nepodarilo načítať. ' + 'Klikni na Obnoviť.');
+    }
+
+    return this.rememberGroup(data, userId);
+  }
+
+  private rememberGroup(row: GroupRow, userId: string): Group {
+    this.ensureSameUser(userId);
+
+    const group = this.toGroup(row);
+    const items = [group, ...this.groups().filter((item) => item.id !== group.id)];
+
+    items.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
 
     this.requestVersion++;
-
-    this.list.set({
-      userId,
-      items: [
-        group,
-        ...this.groups().filter((item) => item.id !== group.id),
-      ],
-    });
+    this.list.set({ userId, items });
 
     return group;
   }
@@ -119,11 +143,19 @@ export class GroupService {
     return userId;
   }
 
+  private ensureSameUser(userId: string): void {
+    if (this.auth.user()?.id !== userId) {
+      throw new Error('Prihlásenie sa zmenilo. Znova načítaj skupiny.');
+    }
+  }
+
   private toGroup(row: GroupRow): Group {
     return {
       id: row.id,
       name: row.name,
       currency: row.currency,
+      ownerId: row.owner_id,
+      inviteCode: row.invite_code,
       createdAt: row.created_at,
     };
   }

@@ -4,108 +4,69 @@
 
     <section class="auth-card">
       @if (error()) {
-        <p class="error" role="alert">{{ error() }}</p>
-      }
+      <p class="error" role="alert">{{ error() }}</p>
+      } @if (message()) {
+      <p class="message" role="status">{{ message() }}</p>
+      } @if (auth.user(); as user) {
+      <h1>Si prihlásený</h1>
+      <p class="muted">{{ user.email }}</p>
 
-      @if (message()) {
-        <p class="message" role="status">{{ message() }}</p>
-      }
+      <ion-button expand="block" [disabled]="busy()" (click)="openGroups()"> Moje skupiny </ion-button>
 
-      @if (auth.user(); as user) {
-        <h1>Si prihlásený</h1>
-        <p class="muted">{{ user.email }}</p>
-
-        <ion-button
-          expand="block"
-          [disabled]="busy()"
-          (click)="openGroups()"
-        >
-          Moje skupiny
-        </ion-button>
-
-        <ion-button
-          expand="block"
-          fill="outline"
-          [disabled]="busy()"
-          (click)="logout()"
-        >
-          Odhlásiť sa
-        </ion-button>
+      <ion-button expand="block" fill="outline" [disabled]="busy()" (click)="logout()"> Odhlásiť sa </ion-button>
       } @else {
-        <h1>{{ registerMode() ? 'Vytvoriť účet' : 'Prihlásenie' }}</h1>
+      <h1>{{ registerMode() ? 'Vytvoriť účet' : 'Prihlásenie' }}</h1>
 
-        <p class="muted">
-          Prihlás sa a maj spoločné výdavky pod kontrolou.
-        </p>
+      <p class="muted">Prihlás sa a maj spoločné výdavky pod kontrolou.</p>
 
-        <form (ngSubmit)="submit()">
-          @if (registerMode()) {
-            <ion-input
-              label="Tvoje meno"
-              labelPlacement="stacked"
-              fill="outline"
-              name="name"
-              autocomplete="nickname"
-              maxlength="40"
-              [(ngModel)]="name"
-              required
-            ></ion-input>
-          }
+      <form (ngSubmit)="submit()">
+        @if (registerMode()) {
+        <ion-input
+          label="Tvoje meno"
+          labelPlacement="stacked"
+          fill="outline"
+          name="name"
+          autocomplete="nickname"
+          maxlength="40"
+          [(ngModel)]="name"
+          required
+        ></ion-input>
+        }
 
-          <ion-input
-            label="E-mail"
-            labelPlacement="stacked"
-            fill="outline"
-            name="email"
-            type="email"
-            autocomplete="email"
-            [(ngModel)]="email"
-            required
-          ></ion-input>
+        <ion-input
+          label="E-mail"
+          labelPlacement="stacked"
+          fill="outline"
+          name="email"
+          type="email"
+          autocomplete="email"
+          [(ngModel)]="email"
+          required
+        ></ion-input>
 
-          <ion-input
-            label="Heslo"
-            labelPlacement="stacked"
-            fill="outline"
-            name="password"
-            type="password"
-            [autocomplete]="registerMode() ? 'new-password' : 'current-password'"
-            [(ngModel)]="password"
-            required
-          ></ion-input>
+        <ion-input
+          label="Heslo"
+          labelPlacement="stacked"
+          fill="outline"
+          name="password"
+          type="password"
+          [autocomplete]="registerMode() ? 'new-password' : 'current-password'"
+          [(ngModel)]="password"
+          required
+        ></ion-input>
 
-          @if (registerMode()) {
-            <p class="hint">Heslo musí mať aspoň 8 znakov.</p>
-          }
+        @if (registerMode()) {
+        <p class="hint">Heslo musí mať aspoň 8 znakov.</p>
+        }
 
-          <ion-button
-            expand="block"
-            type="submit"
-            [disabled]="busy()"
-          >
-            {{
-              busy()
-                ? 'Počkaj…'
-                : registerMode()
-                  ? 'Zaregistrovať sa'
-                  : 'Prihlásiť sa'
-            }}
-          </ion-button>
-        </form>
-
-        <ion-button
-          expand="block"
-          fill="clear"
-          type="button"
-          [disabled]="busy()"
-          (click)="toggleMode()"
-        >
-          {{
-            registerMode()
-              ? 'Už mám účet — prihlásiť sa'
-              : 'Nemám účet — zaregistrovať sa'
-          }}
+        <ion-button expand="block" type="submit" [disabled]="busy()">
+          {{ busy() ? 'Počkaj…' : registerMode() ? 'Zaregistrovať sa' : 'Prihlásiť sa' }}
         </ion-button>
+      </form>
+
+      <ion-button expand="block" fill="clear" type="button" [disabled]="busy()" (click)="toggleMode()">
+        {{ registerMode() ? 'Už mám účet — prihlásiť sa' : 'Nemám účet — zaregistrovať sa' }}
+      </ion-button>
       }
     </section>
   </main>

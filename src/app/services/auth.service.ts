@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import type { User } from '@supabase/supabase-js';
+
 import { SupabaseService } from './supabase.service';
 
 @Injectable({
@@ -13,9 +14,7 @@ export class AuthService {
 
   constructor() {
     this.client.auth.onAuthStateChange((event, session) => {
-      this.userState.set(
-        event === 'SIGNED_OUT' ? null : (session?.user ?? null),
-      );
+      this.userState.set(event === 'SIGNED_OUT' ? null : (session?.user ?? null));
     });
   }
 
@@ -29,11 +28,7 @@ export class AuthService {
     this.userState.set(data.session?.user ?? null);
   }
 
-  async register(
-    name: string,
-    email: string,
-    password: string,
-  ): Promise<boolean> {
+  async register(name: string, email: string, password: string): Promise<boolean> {
     if (!name.trim() || name.trim().length > 40) {
       throw new Error('Meno musí mať 1 až 40 znakov.');
     }

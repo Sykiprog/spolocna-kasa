@@ -1,19 +1,18 @@
-.list-heading {
+.group-card .invite-code {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 4px;
 }
 
-.list-heading h2 {
-  margin: 0;
-}
-
-.loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 28px;
-  color: var(--ion-color-medium);
+.invite-code code {
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--ion-color-light);
+  color: var(--ion-color-primary);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  user-select: text;
 }

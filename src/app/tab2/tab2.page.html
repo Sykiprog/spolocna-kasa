@@ -1,15 +1,196 @@
-<ion-header [translucent]="true">
+<ion-header>
   <ion-toolbar>
-    <ion-title> Tab 2 </ion-title>
+    <ion-title>Výdavky</ion-title>
+
+    <ion-buttons slot="end">
+      <ion-button type="button" [disabled]="loading() || saving()" (click)="loadPage()"> Obnoviť </ion-button>
+    </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
-<ion-content [fullscreen]="true">
-  <ion-header collapse="condense">
-    <ion-toolbar>
-      <ion-title size="large">Tab 2</ion-title>
-    </ion-toolbar>
-  </ion-header>
+<ion-content class="ion-padding">
+  <main class="page">
+    <p class="eyebrow">Spoločná kasa</p>
+    <h1>Spoločné výdavky</h1>
 
-  <app-explore-container name="Tab 2 page"></app-explore-container>
+    <p class="intro">Zapíš, kto zaplatil a medzi ktorých členov sa výdavok rozdeľuje.</p>
+
+    @if (groups().length > 0) {
+    <section class="card group-picker">
+      <ion-select
+        label="Skupina"
+        labelPlacement="stacked"
+        fill="outline"
+        interface="alert"
+        [value]="selectedGroup()?.id"
+        [disabled]="loading() || saving()"
+        (ionChange)="loadPage($event.detail.value)"
+      >
+        @for (group of groups(); track group.id) {
+        <ion-select-option [value]="group.id"> {{ group.name }} · {{ group.currency }} </ion-select-option>
+        }
+      </ion-select>
+    </section>
+    } @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+    } @if (loading()) {
+    <div class="loading" role="status">
+      <ion-spinner name="crescent"></ion-spinner>
+      <span>Načítavam skupinu a výdavky…</span>
+    </div>
+    } @else if (groups().length === 0 && !error()) {
+    <section class="card empty-state">
+      <h2>Zatiaľ nemáš skupinu</h2>
+      <p>V záložke Skupiny vytvor novú skupinu alebo sa pridaj pomocou pozývacieho kódu.</p>
+    </section>
+    } @if (ready()) { @if (selectedGroup(); as group) {
+    <section class="summary">
+      <div class="card">
+        <span class="summary-label">Celkové výdavky</span>
+        <strong>{{ money(totalCents(), group.currency) }}</strong>
+      </div>
+
+      <div class="card">
+        <span class="summary-label">Členovia skupiny</span>
+        <strong>{{ members().length }}</strong>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Nový výdavok</h2>
+
+      <form (ngSubmit)="saveExpense()">
+        <div class="fields">
+          <ion-input
+            label="Názov výdavku"
+            labelPlacement="stacked"
+            fill="outline"
+            placeholder="Napríklad spoločný nákup"
+            name="title"
+            maxlength="100"
+            [(ngModel)]="title"
+            [disabled]="saving()"
+            required
+          ></ion-input>
+
+          <ion-input
+            [label]="'Suma (' + group.currency + ')'"
+            labelPlacement="stacked"
+            fill="outline"
+            type="text"
+            inputmode="decimal"
+            placeholder="12,50"
+            name="amount"
+            maxlength="12"
+            [(ngModel)]="amount"
+            [disabled]="saving()"
+            required
+          ></ion-input>
+
+          <ion-select
+            label="Kto zaplatil"
+            labelPlacement="stacked"
+            fill="outline"
+            interface="alert"
+            name="paidBy"
+            [(ngModel)]="paidBy"
+            [disabled]="saving()"
+            required
+          >
+            @for (member of members(); track member.userId) {
+            <ion-select-option [value]="member.userId"> {{ memberName(member.userId) }} </ion-select-option>
+            }
+          </ion-select>
+
+          <ion-select
+            label="Medzi koho sa výdavok rozdeľuje"
+            labelPlacement="stacked"
+            fill="outline"
+            interface="alert"
+            name="participants"
+            [multiple]="true"
+            [(ngModel)]="participantIds"
+            [disabled]="saving()"
+            required
+          >
+            @for (member of members(); track member.userId) {
+            <ion-select-option [value]="member.userId"> {{ memberName(member.userId) }} </ion-select-option>
+            }
+          </ion-select>
+        </div>
+
+        <div class="participant-tools">
+          <span> Vybraných členov: {{ participantIds.length }} </span>
+
+          <ion-button type="button" fill="clear" size="small" [disabled]="saving()" (click)="selectAllMembers()">
+            Vybrať všetkých
+          </ion-button>
+        </div>
+
+        <p class="hint">
+          Spôsob rozdelenia: rovnakým dielom medzi vybraných členov. Platca môže byť tiež jedným z účastníkov.
+        </p>
+
+        <ion-button
+          type="submit"
+          expand="block"
+          [disabled]="
+                saving() ||
+                !title.trim() ||
+                !amount.trim() ||
+                !paidBy ||
+                participantIds.length === 0
+              "
+        >
+          {{ saving() ? 'Ukladám…' : 'Uložiť výdavok' }}
+        </ion-button>
+
+        <ion-button type="button" expand="block" fill="clear" [disabled]="saving()" (click)="resetForm()">
+          Vyčistiť formulár
+        </ion-button>
+      </form>
+    </section>
+
+    <div class="list-heading">
+      <h2>Výdavky skupiny</h2>
+      <span>{{ expenses().length }} záznamov</span>
+    </div>
+
+    @for (expense of expenses(); track expense.id) {
+    <article class="card expense-card">
+      <div class="expense-heading">
+        <h3>{{ expense.title }}</h3>
+
+        <strong class="expense-amount"> {{ money(expense.amountCents, group.currency) }} </strong>
+      </div>
+
+      <p>
+        <strong>Zaplatil:</strong>
+        {{ memberName(expense.paidBy) }}
+      </p>
+
+      <p>
+        <strong>Rozdelené medzi:</strong>
+        {{ participantNames(expense) }}
+      </p>
+
+      <p class="record-info">
+        Zapísal {{ memberName(expense.createdBy) }} · {{ expense.createdAt | date: 'd. M. y, HH:mm' }}
+      </p>
+    </article>
+    } @empty {
+    <section class="card empty-state">
+      <h3>Prvý výdavok je na tebe</h3>
+      <p>Pridaj napríklad spoločný nákup, večeru alebo ubytovanie.</p>
+    </section>
+    } } }
+  </main>
+
+  <ion-toast
+    [isOpen]="toast() !== ''"
+    [message]="toast()"
+    [duration]="2500"
+    position="top"
+    (didDismiss)="toast.set('')"
+  ></ion-toast>
 </ion-content>

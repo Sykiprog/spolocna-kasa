@@ -1,11 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import {
-  IonContent,
-  IonInput,
-  IonButton,
-} from '@ionic/angular';
+import { IonContent, IonInput, IonButton } from '@ionic/angular';
+
 import { AuthService } from '../services/auth.service';
 
 @Component({
@@ -66,18 +63,12 @@ export class AuthPage {
       }
 
       if (this.registerMode()) {
-        const signedIn = await this.auth.register(
-          this.name,
-          this.email,
-          this.password,
-        );
+        const signedIn = await this.auth.register(this.name, this.email, this.password);
 
         this.password = '';
 
         if (!signedIn) {
-          this.message.set(
-            'Registrácia prebehla. Pred prihlásením potvrď svoj e-mail.',
-          );
+          this.message.set('Registrácia prebehla. Pred prihlásením potvrď svoj e-mail.');
           return;
         }
       } else {
@@ -120,10 +111,7 @@ export class AuthPage {
   }
 
   private errorMessage(error: unknown): string {
-    const message =
-      error instanceof Error
-        ? error.message
-        : 'Operácia sa nepodarila. Skús to znova.';
+    const message = error instanceof Error ? error.message : 'Operácia sa nepodarila. Skús to znova.';
 
     if (/invalid login credentials/i.test(message)) {
       return 'E-mail alebo heslo nie je správne.';
