@@ -1,22 +1,130 @@
 <ion-header>
   <ion-toolbar>
     <ion-title>Vyrovnanie</ion-title>
+
+    <ion-buttons slot="end">
+      <ion-button
+        type="button"
+        [disabled]="loading() || paymentBusy()"
+        (click)="loadPage()"
+      >
+        Obnoviť
+      </ion-button>
+    </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
 <ion-content class="ion-padding">
   <main class="page">
-    <p class="status">Pripravovaná funkcia</p>
+    @if (groups().length > 0) {
+      <section class="card">
+        <ion-select
+          label="Skupina"
+          labelPlacement="stacked"
+          fill="outline"
+          interface="alert"
+          [value]="selectedGroupId()"
+          [disabled]="loading() || paymentBusy()"
+          (ionChange)="loadPage($event.detail.value)"
+        >
+          @for (group of groups(); track group.id) {
+            <ion-select-option [value]="group.id">
+              {{ group.name }} · {{ group.currency }}
+            </ion-select-option>
+          }
+        </ion-select>
+      </section>
+    }
 
-    <h1>Kto komu koľko dlží?</h1>
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
 
-    <p>Z uložených výdavkov vypočítame prehľad skupiny:</p>
+    @if (loading()) {
+      <p class="message" role="status">Načítavam vyrovnanie…</p>
+    } @else if (groups().length === 0 && !error()) {
+      <p class="card message">Zatiaľ nemáš žiadnu skupinu.</p>
+    }
 
-    <ul>
-      <li>koľko každý člen zaplatil,</li>
-      <li>aký je jeho podiel na spoločných výdavkoch,</li>
-      <li>koľko má dostať alebo doplatiť,</li>
-      <li>navrhované prevody medzi členmi.</li>
-    </ul>
+    @if (selectedGroup(); as group) {
+      @if (settlement(); as data) {
+        @for (balance of data.balances; track balance.user_id) {
+          <article class="card">
+            <div class="balance-row">
+              <h2>{{ balance.display_name }}</h2>
+
+              <div class="balance-summary">
+                @if (balance.balance_cents < 0) {
+                  <strong>Dlžím {{ money(-balance.balance_cents, group.currency) }}</strong>
+                  <span class="status">
+                    {{ balance.payment_reported ? 'Čaká na potvrdenie' : 'Nevyrovnané' }}
+                  </span>
+                } @else if (balance.balance_cents > 0) {
+                  <strong>Dlží {{ money(balance.balance_cents, group.currency) }}</strong>
+                } @else {
+                  <span class="status settled">Vyrovnané</span>
+                }
+              </div>
+
+              <div class="actions">
+                @if (balance.balance_cents < 0) {
+                  <ion-button
+                    type="button"
+                    fill="outline"
+                    [disabled]="loading() || paymentBusy() || balance.payment_reported"
+                    (click)="markPaymentPaid(balance)"
+                  >
+                    Označiť ako zaplatené
+                  </ion-button>
+                } @else if (balance.balance_cents > 0) {
+                  <ion-button
+                    type="button"
+                    fill="outline"
+                    [disabled]="loading() || paymentBusy() || !balance.payment_reported"
+                    (click)="confirmPayment(balance)"
+                  >
+                    Potvrdiť prijatie
+                  </ion-button>
+                }
+
+                <button
+                  type="button"
+                  class="detail-button"
+                  [attr.aria-expanded]="expandedMemberId() === balance.user_id"
+                  (click)="toggleDetails(balance.user_id)"
+                >
+                  {{ expandedMemberId() === balance.user_id ? 'Skryť detail' : 'Detail' }}
+                </button>
+              </div>
+            </div>
+
+            @if (expandedMemberId() === balance.user_id) {
+              <ul class="transactions">
+                @for (transaction of balance.transactions; track transaction.id) {
+                  <li>
+                    <div>
+                      <span>{{ transaction.title }}</span>
+                      <time [attr.datetime]="transaction.created_at">
+                        {{ transaction.created_at | date: 'd. M. y, HH:mm' }}
+                      </time>
+                    </div>
+
+                    @if (transaction.amount_cents > 0) {
+                      <strong>Dlží {{ money(transaction.amount_cents, group.currency) }}</strong>
+                    } @else {
+                      <strong>Dlžím {{ money(-transaction.amount_cents, group.currency) }}</strong>
+                    }
+                  </li>
+                } @empty {
+                  <li>Žiadne spoločné výdavky.</li>
+                }
+              </ul>
+            }
+          </article>
+        } @empty {
+          <p class="card message">V tejto skupine zatiaľ nemáš žiadne dlhy ani pohľadávky.</p>
+        }
+      }
+    }
   </main>
 </ion-content>

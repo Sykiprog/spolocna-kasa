@@ -1,0 +1,119 @@
+ion-content {
+  --background: var(--ion-color-light);
+}
+
+.page {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 12px 0 32px;
+}
+
+.card {
+  margin: 0 0 18px;
+  padding: 22px;
+  border-radius: 18px;
+  background: var(--ion-background-color);
+}
+
+.balance-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.balance-row h2 {
+  margin: 0;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.balance-summary {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.status,
+.message,
+.transactions time {
+  color: var(--ion-color-medium);
+}
+
+.status,
+.transactions time {
+  font-size: 13px;
+}
+
+.settled {
+  color: var(--ion-color-success);
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 14px;
+}
+
+.detail-button {
+  min-height: 44px;
+  padding: 0 4px;
+  background: transparent;
+  color: var(--ion-color-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.detail-button:focus-visible {
+  outline: 2px solid var(--ion-color-primary);
+  outline-offset: 2px;
+}
+
+.transactions {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.transactions li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--ion-color-step-150, var(--ion-color-light-shade));
+  overflow-wrap: anywhere;
+}
+
+.transactions time {
+  display: block;
+  margin-top: 4px;
+}
+
+.error {
+  color: var(--ion-color-danger);
+}
+
+@media (max-width: 640px) {
+  .card {
+    padding: 16px;
+  }
+
+  .balance-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .balance-summary {
+    text-align: right;
+  }
+
+  .actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
