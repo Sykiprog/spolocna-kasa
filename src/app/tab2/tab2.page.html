@@ -3,194 +3,316 @@
     <ion-title>Výdavky</ion-title>
 
     <ion-buttons slot="end">
-      <ion-button type="button" [disabled]="loading() || saving()" (click)="loadPage()"> Obnoviť </ion-button>
+      <ion-button (click)="loadPage()" [disabled]="loading() || saving()"> Obnoviť </ion-button>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="ion-padding">
+<ion-content>
   <main class="page">
-    <p class="eyebrow">Spoločná kasa</p>
+    <p class="eyebrow">SPOLOČNÁ KASA</p>
     <h1>Spoločné výdavky</h1>
+    <p class="muted">Zapíš vlastný výdavok a rozdeľ náklady medzi vybraných členov.</p>
 
-    <p class="intro">Zapíš, kto zaplatil a medzi ktorých členov sa výdavok rozdeľuje.</p>
-
-    @if (groups().length > 0) {
-    <section class="card group-picker">
+    @if (groups().length) {
+    <section class="card">
       <ion-select
         label="Skupina"
         labelPlacement="stacked"
         fill="outline"
-        interface="alert"
         [value]="selectedGroup()?.id"
-        [disabled]="loading() || saving()"
         (ionChange)="loadPage($event.detail.value)"
+        [disabled]="loading() || saving()"
       >
         @for (group of groups(); track group.id) {
         <ion-select-option [value]="group.id"> {{ group.name }} · {{ group.currency }} </ion-select-option>
         }
       </ion-select>
     </section>
+    } @else if (!loading()) {
+    <p>Najprv vytvor skupinu alebo sa k nej pripoj v záložke Skupiny.</p>
+    } @if (loading()) {
+    <ion-spinner aria-label="Načítavam výdavky" />
     } @if (error()) {
     <p class="error" role="alert">{{ error() }}</p>
-    } @if (loading()) {
-    <div class="loading" role="status">
-      <ion-spinner name="crescent"></ion-spinner>
-      <span>Načítavam skupinu a výdavky…</span>
-    </div>
-    } @else if (groups().length === 0 && !error()) {
-    <section class="card empty-state">
-      <h2>Zatiaľ nemáš skupinu</h2>
-      <p>V záložke Skupiny vytvor novú skupinu alebo sa pridaj pomocou pozývacieho kódu.</p>
-    </section>
     } @if (ready()) { @if (selectedGroup(); as group) {
-    <section class="summary">
-      <div class="card">
-        <span class="summary-label">Celkové výdavky</span>
+    <section class="stats">
+      <div>
+        <span>Celkové výdavky</span>
         <strong>{{ money(totalCents(), group.currency) }}</strong>
       </div>
 
-      <div class="card">
-        <span class="summary-label">Členovia skupiny</span>
-        <strong>{{ members().length }}</strong>
+      <div>
+        <span>Moje zaplatené výdavky</span>
+        <strong>{{ money(myTotalCents(), group.currency) }}</strong>
+      </div>
+
+      <div>
+        <span>Aktívni členovia</span>
+        <strong>{{ activeMembers().length }}</strong>
       </div>
     </section>
 
     <section class="card">
-      <h2>Nový výdavok</h2>
+      <div class="actions">
+        <h2>{{ editing() ? 'Upraviť výdavok' : 'Pridať výdavok' }}</h2>
+
+        @if (editing()) {
+        <ion-button fill="clear" (click)="resetForm()" [disabled]="saving()"> Zrušiť úpravu </ion-button>
+        }
+      </div>
+
+      <p>Zaplatil: <strong>{{ payerName() }}</strong></p>
+
+      @if (editingLocked()) {
+      <p class="muted">
+        Výdavok zahŕňa bývalého člena. Môžeš upraviť názov, popis a bloček; sumy a účastníci zostávajú zachovaní.
+      </p>
+      }
 
       <form (ngSubmit)="saveExpense()">
-        <div class="fields">
-          <ion-input
-            label="Názov výdavku"
-            labelPlacement="stacked"
-            fill="outline"
-            placeholder="Napríklad spoločný nákup"
-            name="title"
-            maxlength="100"
-            [(ngModel)]="title"
-            [disabled]="saving()"
-            required
-          ></ion-input>
+        <ion-input
+          label="Názov výdavku"
+          labelPlacement="stacked"
+          fill="outline"
+          name="title"
+          [(ngModel)]="title"
+          [maxlength]="100"
+          [disabled]="saving()"
+        />
 
-          <ion-input
-            [label]="'Suma (' + group.currency + ')'"
-            labelPlacement="stacked"
-            fill="outline"
-            type="text"
-            inputmode="decimal"
-            placeholder="12,50"
-            name="amount"
-            maxlength="12"
-            [(ngModel)]="amount"
-            [disabled]="saving()"
-            required
-          ></ion-input>
+        <ion-textarea
+          label="Popis (nepovinný)"
+          labelPlacement="stacked"
+          fill="outline"
+          name="description"
+          [(ngModel)]="description"
+          [maxlength]="2000"
+          [autoGrow]="true"
+          [disabled]="saving()"
+        />
 
-          <ion-select
-            label="Kto zaplatil"
-            labelPlacement="stacked"
-            fill="outline"
-            interface="alert"
-            name="paidBy"
-            [(ngModel)]="paidBy"
-            [disabled]="saving()"
-            required
-          >
-            @for (member of members(); track member.userId) {
-            <ion-select-option [value]="member.userId"> {{ memberName(member.userId) }} </ion-select-option>
-            }
-          </ion-select>
+        <ion-input
+          [label]="'Celková suma (' + group.currency + ')'"
+          labelPlacement="stacked"
+          fill="outline"
+          name="amount"
+          inputmode="decimal"
+          [(ngModel)]="amount"
+          [disabled]="saving() || editingLocked()"
+        />
 
-          <ion-select
-            label="Medzi koho sa výdavok rozdeľuje"
-            labelPlacement="stacked"
-            fill="outline"
-            interface="alert"
-            name="participants"
-            [multiple]="true"
-            [(ngModel)]="participantIds"
-            [disabled]="saving()"
-            required
-          >
-            @for (member of members(); track member.userId) {
-            <ion-select-option [value]="member.userId"> {{ memberName(member.userId) }} </ion-select-option>
-            }
-          </ion-select>
-        </div>
+        <ion-select
+          label="Rozdeliť medzi"
+          labelPlacement="stacked"
+          fill="outline"
+          name="participants"
+          [multiple]="true"
+          [(ngModel)]="participantIds"
+          [disabled]="saving() || editingLocked()"
+        >
+          @for (member of formMembers(); track member.userId) {
+          <ion-select-option [value]="member.userId"> {{ memberName(member.userId) }} </ion-select-option>
+          }
+        </ion-select>
 
-        <div class="participant-tools">
-          <span> Vybraných členov: {{ participantIds.length }} </span>
-
-          <ion-button type="button" fill="clear" size="small" [disabled]="saving()" (click)="selectAllMembers()">
+        <div class="actions">
+          <ion-button size="small" fill="outline" (click)="selectAllMembers()" [disabled]="saving() || editingLocked()">
             Vybrať všetkých
+          </ion-button>
+
+          <ion-button size="small" fill="clear" (click)="clearMembers()" [disabled]="saving() || editingLocked()">
+            Zrušiť všetkých
           </ion-button>
         </div>
 
-        <p class="hint">
-          Spôsob rozdelenia: rovnakým dielom medzi vybraných členov. Platca môže byť tiež jedným z účastníkov.
+        <ion-select
+          label="Spôsob rozdelenia"
+          labelPlacement="stacked"
+          fill="outline"
+          name="splitMode"
+          [ngModel]="splitMode"
+          (ngModelChange)="setSplitMode($event)"
+          [disabled]="saving() || editingLocked()"
+        >
+          <ion-select-option value="equal"> Rovnako medzi vybraných </ion-select-option>
+
+          <ion-select-option value="custom"> Vlastné sumy pre členov </ion-select-option>
+        </ion-select>
+
+        @if (splitMode === 'custom') {
+        <ion-button size="small" fill="outline" (click)="fillEqualShares()" [disabled]="saving() || editingLocked()">
+          Vyplniť rovnaké podiely
+        </ion-button>
+        }
+
+        <p class="muted">
+          Podiel je časť nákladov člena, nie potvrdenie zaplatenia. Súčet musí byť celá suma. Pri rovnakom delení sa
+          prípadný zvyšný cent priradí automaticky.
         </p>
 
-        <ion-button
-          type="submit"
-          expand="block"
-          [disabled]="
-                saving() ||
-                !title.trim() ||
-                !amount.trim() ||
-                !paidBy ||
-                participantIds.length === 0
-              "
-        >
-          {{ saving() ? 'Ukladám…' : 'Uložiť výdavok' }}
-        </ion-button>
+        @for (id of participantIds; track id) { @if (splitMode === 'custom') {
+        <ion-input
+          [label]="memberName(id) + ' (' + group.currency + ')'"
+          labelPlacement="stacked"
+          fill="outline"
+          [name]="'share-' + id"
+          inputmode="decimal"
+          [(ngModel)]="shareAmounts[id]"
+          [disabled]="saving() || editingLocked()"
+        />
+        } @else {
+        <div class="share">
+          <span>{{ memberName(id) }}</span>
+          <strong> {{ money(splitPreview().shares[id] || 0, group.currency) }} </strong>
+        </div>
+        } }
 
-        <ion-button type="button" expand="block" fill="clear" [disabled]="saving()" (click)="resetForm()">
-          Vyčistiť formulár
+        <p [class.error]="!splitPreview().valid" aria-live="polite">{{ splitPreview().note }}</p>
+
+        <div class="receipt">
+          <h3>Bloček (nepovinný)</h3>
+          <p class="muted">JPG, PNG alebo WebP do 5 MB.</p>
+
+          <input #gallery type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="pickPhoto($event)" />
+
+          <input
+            #camera
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            capture="environment"
+            hidden
+            (change)="pickPhoto($event)"
+          />
+
+          <div class="actions">
+            <ion-button size="small" fill="outline" (click)="gallery.click()" [disabled]="saving()">
+              Vybrať fotku
+            </ion-button>
+
+            <ion-button size="small" fill="outline" (click)="camera.click()" [disabled]="saving()">
+              Odfotiť bloček
+            </ion-button>
+          </div>
+
+          @if (preview()) {
+          <img class="preview" [src]="preview()" alt="Náhľad nového bločka" />
+          } @if ( editing()?.receiptPath && !photoRemoved() && !preview() ) {
+          <ion-button
+            size="small"
+            fill="clear"
+            (click)="showReceipt(editing()?.receiptPath || '')"
+            [disabled]="receiptBusy()"
+          >
+            Zobraziť uložený bloček
+          </ion-button>
+          } @if ( preview() || (editing()?.receiptPath && !photoRemoved()) ) {
+          <ion-button size="small" fill="clear" color="danger" (click)="removePhoto()" [disabled]="saving()">
+            Odobrať bloček
+          </ion-button>
+          } @if (photoRemoved()) {
+          <p class="muted">Bloček sa odpojí po uložení zmien.</p>
+          }
+        </div>
+
+        <ion-button type="submit" expand="block" [disabled]="saving() || !title.trim() || !splitPreview().valid">
+          @if (saving()) {
+          <ion-spinner name="dots" />
+          } @else { {{ editing() ? 'Uložiť zmeny' : 'Uložiť výdavok' }} }
         </ion-button>
       </form>
     </section>
 
-    <div class="list-heading">
-      <h2>Výdavky skupiny</h2>
-      <span>{{ expenses().length }} záznamov</span>
+    <div class="actions">
+      <h2>História výdavkov</h2>
+
+      <div>
+        <ion-button [fill]="filter() === 'all' ? 'solid' : 'outline'" (click)="filter.set('all')">
+          Všetky výdavky
+        </ion-button>
+
+        <ion-button [fill]="filter() === 'mine' ? 'solid' : 'outline'" (click)="filter.set('mine')">
+          Moje výdavky
+        </ion-button>
+      </div>
     </div>
 
-    @for (expense of expenses(); track expense.id) {
-    <article class="card expense-card">
-      <div class="expense-heading">
+    @for (expense of visibleExpenses(); track expense.id) {
+    <article class="card">
+      <div class="actions">
         <h3>{{ expense.title }}</h3>
-
-        <strong class="expense-amount"> {{ money(expense.amountCents, group.currency) }} </strong>
+        <strong>{{ money(expense.amountCents, group.currency) }}</strong>
       </div>
 
-      <p>
-        <strong>Zaplatil:</strong>
-        {{ memberName(expense.paidBy) }}
+      <p class="muted">
+        {{ expense.createdAt | date: 'd. M. yyyy HH:mm' }} · Zaplatil {{ memberName(expense.paidBy) }}
       </p>
 
-      <p>
-        <strong>Rozdelené medzi:</strong>
-        {{ participantNames(expense) }}
-      </p>
+      @if (expense.description) {
+      <p class="description">{{ expense.description }}</p>
+      }
 
-      <p class="record-info">
-        Zapísal {{ memberName(expense.createdBy) }} · {{ expense.createdAt | date: 'd. M. y, HH:mm' }}
-      </p>
+      <details>
+        <summary>
+          {{ expense.splitMode === 'custom' ? 'Vlastné podiely' : 'Rovnaké rozdelenie' }} · {{
+          expense.participantIds.length }} členov
+        </summary>
+
+        @for (id of expense.participantIds; track id) {
+        <div class="share">
+          <span>{{ memberName(id) }}</span>
+          <strong> {{ money(expenseShare(expense, id), group.currency) }} </strong>
+        </div>
+        }
+      </details>
+
+      @if (expense.receiptPath) {
+      <ion-button size="small" fill="outline" (click)="showReceipt(expense.receiptPath)" [disabled]="receiptBusy()">
+        Zobraziť bloček
+      </ion-button>
+      } @if (canManage(expense)) {
+      <div class="actions">
+        <ion-button size="small" fill="clear" (click)="editExpense(expense)" [disabled]="saving() || loading()">
+          Upraviť
+        </ion-button>
+
+        <ion-button
+          size="small"
+          fill="clear"
+          color="danger"
+          (click)="deleteExpense(expense)"
+          [disabled]="saving() || loading() || hasFormerMembers(expense)"
+        >
+          Vymazať
+        </ion-button>
+      </div>
+
+      @if (hasFormerMembers(expense)) {
+      <small class="muted"> Finančná história bývalého člena je zachovaná. </small>
+      } }
     </article>
     } @empty {
-    <section class="card empty-state">
-      <h3>Prvý výdavok je na tebe</h3>
-      <p>Pridaj napríklad spoločný nákup, večeru alebo ubytovanie.</p>
-    </section>
+    <p>Pre tento filter nie sú žiadne výdavky.</p>
     } } }
   </main>
 
-  <ion-toast
-    [isOpen]="toast() !== ''"
-    [message]="toast()"
-    [duration]="2500"
-    position="top"
-    (didDismiss)="toast.set('')"
-  ></ion-toast>
+  <ion-modal [isOpen]="!!receiptUrl()" (didDismiss)="closeReceipt()">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>Bloček</ion-title>
+
+          <ion-buttons slot="end">
+            <ion-button (click)="closeReceipt()">Zavrieť</ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+
+      <ion-content>
+        <img class="full-receipt" [src]="receiptUrl()" alt="Bloček k výdavku" />
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+
+  <ion-toast [isOpen]="!!toast()" [message]="toast()" [duration]="3000" (didDismiss)="toast.set('')" />
 </ion-content>

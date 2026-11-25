@@ -1,18 +1,76 @@
-.group-card .invite-code {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 16px 0 4px;
+.page {
+  max-width: 900px;
+  margin: auto;
+  padding: 24px 16px 40px;
 }
 
-.invite-code code {
-  padding: 8px;
-  border-radius: 8px;
-  background: var(--ion-color-light);
+.eyebrow {
   color: var(--ion-color-primary);
-  font-size: 14px;
   font-weight: 700;
+  letter-spacing: 2px;
+}
+
+h1 {
+  font-size: 32px;
+  font-weight: 700;
+}
+
+h2 {
+  font-size: 22px;
+  margin: 0;
+}
+
+h3 {
+  font-size: 18px;
+}
+
+.card {
+  padding: 20px;
+  border-radius: 20px;
+  margin: 18px 0;
+  background: var(--ion-card-background, var(--ion-background-color));
+  border: 1px solid var(--ion-color-step-200, #8884);
+}
+
+form {
+  display: grid;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.actions,
+.debt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.muted {
+  color: var(--ion-color-medium);
+}
+
+.error {
+  color: var(--ion-color-danger);
+}
+
+.code {
   letter-spacing: 1px;
   user-select: text;
+}
+
+.member,
+.activity {
+  border-top: 1px solid #8884;
+  padding: 12px 0;
+}
+
+.member p {
+  margin: 8px 0;
+}
+
+summary {
+  cursor: pointer;
+  padding: 12px 0;
 }

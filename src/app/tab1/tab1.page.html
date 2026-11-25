@@ -1,132 +1,180 @@
 <ion-header>
   <ion-toolbar>
-    <ion-title>Spoločná kasa</ion-title>
+    <ion-title>Skupiny</ion-title>
 
     <ion-buttons slot="end">
-      <ion-button [disabled]="busy()" (click)="openAccount()"> Môj účet </ion-button>
+      <ion-button (click)="openAccount()">Účet</ion-button>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="ion-padding">
+<ion-content>
   <main class="page">
-    <p class="eyebrow">Výdavky pod kontrolou</p>
-    <h1>Moje skupiny</h1>
+    <p class="eyebrow">SPOLOČNÁ KASA</p>
+    <h1>Tvoje skupiny</h1>
+    <p class="muted">Spoločné výdavky, členovia a zachovaná história.</p>
 
-    <p class="intro">Vytvor skupinu alebo sa pridaj ku kamarátom pomocou pozývacieho kódu.</p>
-
-    <section class="form-card">
-      <h2>Nová skupina</h2>
+    <section class="card">
+      <h2>Vytvoriť skupinu</h2>
 
       <form (ngSubmit)="createGroup()">
         <ion-input
-          label="Názov skupiny"
+          label="Názov"
           labelPlacement="stacked"
           fill="outline"
-          placeholder="Napríklad Víkend na chate"
           name="groupName"
-          maxlength="80"
           [(ngModel)]="groupName"
-          [disabled]="busy()"
-          required
-        ></ion-input>
+          [maxlength]="80"
+          [disabled]="busy() || loading()"
+        />
 
         <ion-select
-          label="Mena skupiny"
+          label="Mena"
           labelPlacement="stacked"
           fill="outline"
-          interface="popover"
           name="currency"
           [(ngModel)]="currency"
-          [disabled]="busy()"
+          [disabled]="busy() || loading()"
         >
-          <ion-select-option value="EUR"> EUR – eurá </ion-select-option>
-          <ion-select-option value="CZK"> CZK – české koruny </ion-select-option>
+          <ion-select-option value="EUR">EUR</ion-select-option>
+          <ion-select-option value="CZK">CZK</ion-select-option>
         </ion-select>
 
-        @if (error()) {
-        <p class="error" role="alert">{{ error() }}</p>
-        }
-
-        <ion-button expand="block" type="submit" [disabled]="busy() || loading() || !groupName.trim()">
-          {{ saving() ? 'Ukladám…' : 'Vytvoriť skupinu' }}
-        </ion-button>
+        <ion-button type="submit" [disabled]="busy() || loading() || !groupName.trim()"> Vytvoriť </ion-button>
       </form>
     </section>
 
-    <section class="form-card">
-      <h2>Pridať sa ku skupine</h2>
-      <p class="intro">Zadaj pozývací kód od niekoho zo skupiny.</p>
+    <section class="card">
+      <h2>Pripojiť sa ku skupine</h2>
 
       <form (ngSubmit)="joinGroup()">
         <ion-input
           label="Pozývací kód"
           labelPlacement="stacked"
           fill="outline"
-          placeholder="Napríklad A1B2C3D4E5F6"
           name="joinCode"
-          maxlength="12"
-          autocapitalize="characters"
-          autocorrect="off"
-          [spellcheck]="false"
           [(ngModel)]="joinCode"
-          [disabled]="busy()"
-          required
-        ></ion-input>
+          [maxlength]="12"
+          [disabled]="busy() || loading()"
+        />
 
-        @if (joinError()) {
-        <p class="error" role="alert">{{ joinError() }}</p>
-        }
-
-        <ion-button expand="block" fill="outline" type="submit" [disabled]="busy() || loading() || !joinCode.trim()">
-          {{ joining() ? 'Pripájam…' : 'Pridať sa' }}
-        </ion-button>
+        <ion-button type="submit" [disabled]="busy() || loading() || !joinCode.trim()"> Pripojiť sa </ion-button>
       </form>
     </section>
 
-    <div class="list-heading">
-      <h2>Tvoje skupiny ({{ groups().length }})</h2>
+    <div class="actions">
+      <h2>Moje skupiny</h2>
 
-      <ion-button fill="clear" size="small" [disabled]="loading() || busy()" (click)="loadGroups()">
-        Obnoviť
-      </ion-button>
+      <ion-button fill="outline" (click)="loadGroups()" [disabled]="busy() || loading()"> Obnoviť </ion-button>
     </div>
 
     @if (loading()) {
-    <div class="loading" role="status">
-      <ion-spinner name="crescent"></ion-spinner>
-      <span>Načítavam skupiny…</span>
-    </div>
-    } @else { @if (groups().length === 0 && !error()) {
-    <section class="empty-state">
-      <h2>Zatiaľ nemáš žiadnu skupinu</h2>
-      <p>Vytvor novú alebo sa pridaj pomocou kódu.</p>
-    </section>
+    <ion-spinner aria-label="Načítavam skupiny" />
+    } @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
     } @for (group of groups(); track group.id) {
-    <article class="group-card">
-      <div>
-        <h3>{{ group.name }}</h3>
-
-        <p>{{ group.createdAt | date: 'd. M. y' }} · {{ group.ownerId === auth.user()?.id ? 'Zakladateľ' : 'Člen' }}</p>
-
-        <p class="invite-code">
-          <span>Pozývací kód:</span>
-          <code>{{ group.inviteCode }}</code>
-        </p>
-
-        <ion-button fill="clear" size="small" (click)="copyCode(group)"> Skopírovať kód </ion-button>
+    <article class="card">
+      <div class="actions">
+        <h2>{{ group.name }}</h2>
+        <span>{{ group.currency }}</span>
       </div>
 
-      <span class="currency">{{ group.currency }}</span>
+      <p class="muted">Vytvorená {{ group.createdAt | date: 'd. M. yyyy' }}</p>
+
+      <p>
+        Pozývací kód:
+        <strong class="code">{{ group.inviteCode }}</strong>
+      </p>
+
+      <div class="actions">
+        <ion-button size="small" fill="outline" (click)="copyCode(group)"> Kopírovať kód </ion-button>
+
+        <ion-button
+          size="small"
+          fill="clear"
+          color="danger"
+          (click)="leaveGroup(group)"
+          [disabled]="busy() || loading()"
+        >
+          Opustiť skupinu
+        </ion-button>
+      </div>
+
+      <h3>Členovia a bývalí členovia</h3>
+
+      @for (member of group.members; track member.userId) {
+      <div class="member">
+        <div class="actions">
+          <strong>
+            {{ member.displayName }} @if (member.userId === auth.user()?.id) { (ty) } @if (member.userId ===
+            group.ownerId) { · správca }
+          </strong>
+
+          @if ( member.isActive && isOwner(group) && member.userId !== auth.user()?.id ) {
+          <ion-button
+            size="small"
+            fill="clear"
+            color="danger"
+            [disabled]="busy() || loading()"
+            (click)="removeMember(group, member)"
+          >
+            Odstrániť člena
+          </ion-button>
+          }
+        </div>
+
+        @if (!member.isActive) {
+        <p class="muted">
+          {{ member.removed ? 'Odstránený člen' : 'Opustil skupinu' }} · {{ member.leftAt | date: 'd. M. yyyy HH:mm' }}
+        </p>
+
+        <p>
+          Dlhuje: {{ money(member.owedCents, group.currency) }} · Má dostať: {{ money(member.receivableCents,
+          group.currency) }}
+        </p>
+
+        @for ( balance of member.balances; track balance.otherId + ':' + (balance.cents < 0 ? 'out' : 'in') ) {
+        <div class="debt">
+          <span>
+            {{ balance.cents < 0 ? 'Dlhuje členovi' : 'Má dostať od' }} {{ balance.otherName }}: {{ money( balance.cents
+            < 0 ? -balance.cents : balance.cents, group.currency ) }}
+          </span>
+
+          @if (isOwner(group)) {
+          <ion-button
+            size="small"
+            fill="outline"
+            [disabled]="busy() || loading()"
+            (click)="confirmFormer(group, member, balance)"
+          >
+            Zaevidovať vyrovnanie
+          </ion-button>
+          }
+        </div>
+        } }
+      </div>
+      }
+
+      <details>
+        <summary>Posledná aktivita (najviac 50 záznamov)</summary>
+
+        @for (activity of group.activities; track activity.id) {
+        <p class="activity">
+          {{ activity.message }}
+          <br />
+          <small class="muted">
+            {{ activity.createdAt | date: 'd. M. yyyy HH:mm' }} · Potvrdil/zapísal: {{ activity.actorName }}
+          </small>
+        </p>
+        } @empty {
+        <p class="muted">Zatiaľ bez nových udalostí.</p>
+        }
+      </details>
     </article>
+    } @empty { @if (!loading()) {
+    <p>Zatiaľ nemáš žiadnu skupinu.</p>
     } }
   </main>
 
-  <ion-toast
-    [isOpen]="toast() !== ''"
-    [message]="toast()"
-    [duration]="2600"
-    position="top"
-    (didDismiss)="toast.set('')"
-  ></ion-toast>
+  <ion-toast [isOpen]="!!toast()" [message]="toast()" [duration]="3500" (didDismiss)="toast.set('')" />
 </ion-content>
