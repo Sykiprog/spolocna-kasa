@@ -1,119 +1,139 @@
-ion-content {
-  --background: var(--ion-color-light);
-}
-
 .page {
-  max-width: 800px;
-  margin: 0 auto;
-  padding: 12px 0 32px;
+  max-width: 900px;
+  margin: auto;
+  padding: 20px 16px 40px;
 }
 
 .card {
-  margin: 0 0 18px;
   padding: 22px;
-  border-radius: 18px;
-  background: var(--ion-background-color);
+  margin-bottom: 18px;
+  border-radius: 20px;
+  border: 1px solid #8883;
+  background: var(--ion-card-background, var(--ion-background-color));
 }
 
-.balance-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto;
-  align-items: center;
-  gap: 12px;
-}
-
-.balance-row h2 {
+h2,
+h3 {
   margin: 0;
-  font-size: 18px;
   overflow-wrap: anywhere;
 }
 
-.balance-summary {
-  display: grid;
-  gap: 4px;
-  overflow-wrap: anywhere;
+h2 {
+  font-size: 23px;
 }
 
-.status,
-.message,
-.transactions time {
-  color: var(--ion-color-medium);
-}
-
-.status,
-.transactions time {
+h2 small {
   font-size: 13px;
+  font-weight: 400;
 }
 
-.settled {
-  color: var(--ion-color-success);
-  font-weight: 600;
+h3 {
+  font-size: 18px;
 }
 
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px 14px;
+.totals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
 }
 
-.detail-button {
-  min-height: 44px;
-  padding: 0 4px;
-  background: transparent;
-  color: var(--ion-color-primary);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.detail-button:focus-visible {
-  outline: 2px solid var(--ion-color-primary);
-  outline-offset: 2px;
-}
-
-.transactions {
-  margin: 16px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.transactions li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 4px 16px;
-  padding: 12px 0;
-  border-top: 1px solid var(--ion-color-step-150, var(--ion-color-light-shade));
-  overflow-wrap: anywhere;
-}
-
-.transactions time {
+.totals span,
+.totals strong {
   display: block;
-  margin-top: 4px;
+}
+
+.totals strong {
+  margin-top: 8px;
+  font-size: 24px;
+}
+
+.member-totals,
+.debt-heading,
+.actions,
+.filters {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.member-totals {
+  margin: 12px 0;
+}
+
+.member-totals p {
+  margin: 0;
+}
+
+.filters {
+  margin-top: 16px;
+  gap: 8px;
+}
+
+.paid-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.paid-filter input {
+  width: 18px;
+  height: 18px;
+}
+
+.debt {
+  border-top: 1px solid #8884;
+  padding: 18px 0;
+}
+
+.debt-heading {
+  justify-content: space-between;
+}
+
+.debt-heading strong {
+  white-space: nowrap;
+}
+
+.direction {
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--ion-color-medium);
+  font-size: 13px;
+  line-height: 1.6;
 }
 
 .error {
   color: var(--ion-color-danger);
 }
 
-@media (max-width: 640px) {
+.paid {
+  color: var(--ion-color-success);
+  font-weight: 600;
+}
+
+.description {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  gap: 6px;
+}
+
+.receipt-image {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (max-width: 600px) {
   .card {
     padding: 16px;
   }
 
-  .balance-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .balance-summary {
-    text-align: right;
-  }
-
-  .actions {
-    grid-column: 1 / -1;
-    justify-content: flex-start;
+  .totals {
+    grid-template-columns: 1fr;
   }
 }

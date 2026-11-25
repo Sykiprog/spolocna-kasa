@@ -1,11 +1,9 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 
-import type { Group, GroupCurrency } from '../models/group';
+import type { Group, GroupActivity, GroupCurrency, GroupPerson } from '../models/group';
 
 import { AuthService } from './auth.service';
 import { SupabaseService } from './supabase.service';
-
-const GROUP_COLUMNS = 'id, name, currency, owner_id, invite_code, created_at';
 
 interface GroupRow {
   id: string;
@@ -14,115 +12,106 @@ interface GroupRow {
   owner_id: string;
   invite_code: string;
   created_at: string;
+  revision: string;
+  members: GroupPerson[];
+  activities: GroupActivity[];
 }
 
-interface GroupList {
-  userId: string;
-  items: Group[];
-}
-
-@Injectable({
-  providedIn: 'root',
-})
+@Injectable({ providedIn: 'root' })
 export class GroupService {
   private readonly client = inject(SupabaseService).client;
   private readonly auth = inject(AuthService);
 
-  private readonly list = signal<GroupList | null>(null);
+  private readonly list = signal<{
+    userId: string;
+    items: Group[];
+  } | null>(null);
+
   private requestVersion = 0;
 
-  readonly groups = computed(() => {
-    const list = this.list();
-
-    if (!list || list.userId !== this.auth.user()?.id) {
-      return [];
-    }
-
-    return list.items;
-  });
+  readonly groups = computed(() => (this.list()?.userId === this.auth.user()?.id ? (this.list()?.items ?? []) : []));
 
   async loadGroups(): Promise<void> {
     const userId = this.requireUser();
     const version = ++this.requestVersion;
 
-    const { data, error } = await this.client
-      .from('groups')
-      .select(GROUP_COLUMNS)
-      .order('created_at', { ascending: false });
+    const { data, error } = await this.client.rpc('get_my_groups');
 
-    if (version !== this.requestVersion || this.auth.user()?.id !== userId) {
-      return;
-    }
+    if (version !== this.requestVersion || this.auth.user()?.id !== userId) return;
 
-    if (error) {
-      throw new Error(error.message);
-    }
+    if (error) throw new Error(error.message);
 
     this.list.set({
       userId,
-      items: (data ?? []).map((row) => this.toGroup(row)),
+      items: ((data ?? []) as GroupRow[]).map((row) => this.toGroup(row)),
     });
   }
 
   async createGroup(name: string, currency: GroupCurrency): Promise<Group> {
-    const userId = this.requireUser();
-    const cleanName = name.trim();
-
-    if (!cleanName || cleanName.length > 80) {
-      throw new Error('Názov skupiny musí mať 1 až 80 znakov.');
-    }
-
-    if (currency !== 'EUR' && currency !== 'CZK') {
-      throw new Error('Vyber platnú menu.');
-    }
-
-    const { data, error } = await this.client
-      .from('groups')
-      .insert({
-        name: cleanName,
-        currency,
-      })
-      .select(GROUP_COLUMNS)
-      .single();
-
-    if (error) {
-      throw new Error(error.message);
-    }
-
-    return this.rememberGroup(data, userId);
+    return this.mutate('create_group', {
+      p_name: name.trim(),
+      p_currency: currency,
+    });
   }
 
   async joinGroup(code: string): Promise<Group> {
-    const userId = this.requireUser();
-    const cleanCode = code.trim().toUpperCase();
+    const clean = code.trim().toUpperCase();
 
-    if (!/^[0-9A-F]{12}$/.test(cleanCode)) {
+    if (!/^[0-9A-F]{12}$/.test(clean)) {
       throw new Error('Zadaj platný 12-miestny pozývací kód.');
     }
 
-    const { data: groupId, error: joinError } = await this.client.rpc('join_group', {
-      p_code: cleanCode,
-    });
-
-    if (joinError) {
-      throw new Error(joinError.message);
-    }
-
-    this.ensureSameUser(userId);
-
-    const { data, error } = await this.client.from('groups').select(GROUP_COLUMNS).eq('id', groupId).single();
-
-    if (error) {
-      throw new Error('Členstvo bolo uložené, ale skupinu sa nepodarilo načítať. ' + 'Klikni na Obnoviť.');
-    }
-
-    return this.rememberGroup(data, userId);
+    return this.mutate('join_group_details', { p_code: clean });
   }
 
-  private rememberGroup(row: GroupRow, userId: string): Group {
+  async removeMember(groupId: string, userId: string): Promise<Group> {
+    return this.mutate('remove_group_member', {
+      p_group_id: groupId,
+      p_user_id: userId,
+    });
+  }
+
+  async confirmFormer(group: Group, debtorId: string, creditorId: string): Promise<Group> {
+    return this.mutate('confirm_former_member_settlement', {
+      p_group_id: group.id,
+      p_debtor_id: debtorId,
+      p_creditor_id: creditorId,
+      p_expected_revision: group.revision,
+    });
+  }
+
+  async leaveGroup(groupId: string): Promise<void> {
+    const userId = this.requireUser();
+
+    const { error } = await this.client.rpc('leave_group', {
+      p_group_id: groupId,
+    });
+
+    if (error) throw new Error(error.message);
+
+    this.ensureSameUser(userId);
+    this.requestVersion++;
+
+    this.list.set({
+      userId,
+      items: this.groups().filter((group) => group.id !== groupId),
+    });
+  }
+
+  private async mutate(name: string, args: Record<string, unknown>): Promise<Group> {
+    const userId = this.requireUser();
+
+    const { data, error } = await this.client.rpc(name, args);
+
+    if (error) throw new Error(error.message);
+
     this.ensureSameUser(userId);
 
-    const group = this.toGroup(row);
+    if (!data) {
+      throw new Error('Skupinu sa nepodarilo načítať. Klikni na Obnoviť.');
+    }
+
+    const group = this.toGroup(data as GroupRow);
     const items = [group, ...this.groups().filter((item) => item.id !== group.id)];
 
     items.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
@@ -134,18 +123,16 @@ export class GroupService {
   }
 
   private requireUser(): string {
-    const userId = this.auth.user()?.id;
+    const id = this.auth.user()?.id;
 
-    if (!userId) {
-      throw new Error('Najprv sa prihlás.');
-    }
+    if (!id) throw new Error('Najprv sa prihlás.');
 
-    return userId;
+    return id;
   }
 
-  private ensureSameUser(userId: string): void {
-    if (this.auth.user()?.id !== userId) {
-      throw new Error('Prihlásenie sa zmenilo. Znova načítaj skupiny.');
+  private ensureSameUser(id: string): void {
+    if (this.auth.user()?.id !== id) {
+      throw new Error('Prihlásenie sa zmenilo. Obnov skupiny.');
     }
   }
 
@@ -157,6 +144,9 @@ export class GroupService {
       ownerId: row.owner_id,
       inviteCode: row.invite_code,
       createdAt: row.created_at,
+      revision: row.revision,
+      members: row.members,
+      activities: row.activities,
     };
   }
 }
