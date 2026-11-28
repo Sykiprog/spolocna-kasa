@@ -1,1 +1,51 @@
+ion-tab-bar {
+  --background: #151d2b;
+  --border: 1px solid #30394b;
+  height: auto;
+  min-height: calc(68px + var(--ion-safe-area-bottom, 0px));
+  box-sizing: border-box;
+}
 
+ion-tab-button {
+  --background: transparent;
+  --color: var(--kasa-muted);
+  --color-selected: var(--kasa-accent);
+  --padding-top: 4px;
+  --padding-bottom: 8px;
+  --padding-start: 2px;
+  --padding-end: 2px;
+  position: relative;
+  min-width: 0;
+  min-height: 68px;
+}
+
+ion-tab-button::part(native) {
+  min-height: 68px;
+}
+
+ion-tab-button ion-icon {
+  flex-shrink: 0;
+  margin: 0 0 4px;
+  font-size: 1.3rem;
+}
+
+ion-tab-button ion-label {
+  flex-shrink: 0;
+  margin: 0 0 4px;
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+ion-tab-button.tab-selected::after {
+  position: absolute;
+  inset-inline: 23%;
+  bottom: 4px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--kasa-accent);
+  content: '';
+}

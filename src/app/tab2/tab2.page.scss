@@ -1,7 +1,12 @@
 .page {
-  max-width: 900px;
-  margin: auto;
-  padding: 24px 16px 40px;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 12px clamp(10px, 4vw, 16px) 28px;
+  box-sizing: border-box;
 }
 
 .eyebrow {
@@ -35,6 +40,7 @@ h3 {
 
 form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   margin-top: 16px;
 }
@@ -115,4 +121,224 @@ summary {
   .card {
     padding: 16px;
   }
+}
+
+.rows {
+  display: grid;
+  gap: 8px;
+}
+
+.rows .list-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  width: 100%;
+  min-height: 62px;
+  padding: 12px 14px;
+  border: 1px solid var(--kasa-line);
+  border-radius: 12px;
+  background: var(--kasa-surface);
+  color: var(--kasa-text);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 420px) {
+  .rows .list-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 12px 14px;
+  }
+
+  .rows .row-copy strong {
+    font-size: 1rem;
+    line-height: 1.3;
+  }
+
+  .rows .row-copy small {
+    margin-top: 3px;
+    line-height: 1.35;
+  }
+
+  .rows .amount {
+    justify-self: end;
+    font-size: 0.95rem;
+    white-space: nowrap;
+  }
+}
+
+.rows .row-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rows .row-copy strong,
+.rows .row-copy small {
+  display: block;
+}
+
+.rows .row-copy small {
+  margin-top: 4px;
+  color: var(--kasa-muted);
+}
+
+.rows .amount {
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.card.expense-totals {
+  display: grid;
+  gap: 0;
+  padding: 4px 14px;
+  border-color: var(--kasa-line);
+  background: var(--kasa-surface);
+}
+
+.expense-totals > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding-block: 10px;
+}
+
+.expense-totals > div + div {
+  border-top: 1px solid var(--kasa-line);
+}
+
+.expense-totals span {
+  color: var(--kasa-muted);
+}
+
+.expense-totals strong {
+  margin-inline-start: auto;
+  color: var(--kasa-text);
+  font-size: 1rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.expense-add {
+  margin-top: auto;
+  padding-top: 20px;
+}
+
+.expense-add ion-button {
+  min-height: 48px;
+  margin-inline: 0;
+  --border-radius: 12px;
+  font-weight: 700;
+  text-transform: none;
+}
+
+.expense-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.receipt-options > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--kasa-accent);
+  border-radius: 12px;
+  color: var(--kasa-accent);
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+
+.receipt-options > summary::-webkit-details-marker {
+  display: none;
+}
+
+.receipt-options[open] > summary {
+  margin-bottom: 12px;
+}
+
+.expense-add.expense-add-top {
+  margin-top: 0;
+  margin-bottom: 14px;
+  padding-top: 0;
+}
+
+form > *,
+.expense-fields > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+form ion-input,
+form ion-select,
+form ion-textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+form ion-select::part(text) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+form ion-button {
+  max-width: 100%;
+}
+
+form ion-button::part(native) {
+  white-space: normal;
+}
+
+@media (max-width: 360px) {
+  .edit-expense-text {
+    display: none;
+  }
+
+  .edit-expense-action ion-icon {
+    margin: 0;
+  }
+}
+
+.rows .list-row {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.rows .expense-row-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+
+.rows .expense-row-heading .amount {
+  flex: 0 0 auto;
+  margin-inline-start: 0;
+  white-space: nowrap;
+}
+
+.rows .expense-row-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rows .expense-row-heading .expense-row-title {
+  font-size: 0.9rem;
+}
+
+.rows .expense-row-heading .amount {
+  font-size: 0.875rem;
+}
+
+.rows .list-row .row-copy small {
+  font-size: 0.75rem;
 }

@@ -1,125 +1,244 @@
 .page {
-  max-width: 900px;
-  margin: auto;
-  padding: 20px 16px 40px;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 12px clamp(10px, 4vw, 16px) 28px;
+  box-sizing: border-box;
 }
 
-.card {
-  padding: 22px;
-  margin-bottom: 18px;
-  border-radius: 20px;
-  border: 1px solid #8883;
-  background: var(--ion-card-background, var(--ion-background-color));
-}
-
-h2,
-h3 {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-h2 {
-  font-size: 23px;
-}
-
-h2 small {
-  font-size: 13px;
-  font-weight: 400;
-}
-
-h3 {
-  font-size: 18px;
-}
-
-.totals {
+.settlement-overview-totals,
+.member-totals {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
-.totals span,
-.totals strong {
+.settlement-overview-totals {
+  margin-bottom: 18px;
+}
+
+.settlement-overview-totals .card {
+  min-width: 0;
+  margin: 0;
+}
+
+.member-totals p,
+.members-empty,
+.debt-heading h3 {
+  margin: 0;
+}
+
+.member-totals strong,
+.settlement-overview-totals strong,
+.member-name small {
   display: block;
 }
 
-.totals strong {
-  margin-top: 8px;
-  font-size: 24px;
+.member-totals strong,
+.settlement-overview-totals strong {
+  margin-top: 4px;
+  font-size: clamp(1rem, 5.5vw, 1.75rem);
+  overflow-wrap: anywhere;
 }
 
-.member-totals,
-.debt-heading,
-.actions,
-.filters {
+.member-detail {
+  min-width: 0;
+}
+
+.member-summary,
+.debt,
+.paid-filter,
+.settlement-members {
+  box-sizing: border-box;
+  border: 1px solid var(--kasa-line);
+  border-radius: 12px;
+  background: var(--kasa-surface-raised);
+}
+
+.member-summary,
+.debt,
+.members-empty {
+  padding: 12px;
+}
+
+.member-difference,
+.debt-heading {
   display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.member-totals {
-  margin: 12px 0;
-}
-
-.member-totals p {
-  margin: 0;
-}
-
-.filters {
-  margin-top: 16px;
+  justify-content: space-between;
   gap: 8px;
+}
+
+.member-difference {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--kasa-line);
+}
+
+.member-receivable {
+  color: var(--kasa-receivable);
+}
+
+.member-payable {
+  color: var(--kasa-payable);
+}
+
+.debt-list-title,
+.settlement-members-title {
+  margin: 16px 0 10px;
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.settlement-members {
+  overflow: hidden;
+}
+
+.member-heading,
+.settlement-members .list-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 25%) minmax(0, 25%) 14px;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 10px;
+  color: var(--kasa-muted);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.member-heading {
+  font-size: 0.75rem;
+}
+
+.settlement-members .list-row {
+  min-height: 54px;
+  border-top: 1px solid var(--kasa-line);
+  background: var(--kasa-surface);
+  font: inherit;
+  font-size: 0.87rem;
+  cursor: pointer;
+}
+
+.member-name {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  color: var(--kasa-text);
+  text-align: left;
+}
+
+.member-heading .member-column-icon {
+  justify-self: start;
+  color: var(--kasa-muted);
+  font-size: 1.15rem;
+}
+
+.debt-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid var(--kasa-accent);
+  border-radius: 10px;
+}
+
+.debt-filters button {
+  min-height: 44px;
+  padding: 6px 3px;
+  background: transparent;
+  color: var(--kasa-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.debt-filters button + button {
+  border-inline-start: 1px solid var(--kasa-accent);
+}
+
+.debt-filters button[aria-pressed='true'] {
+  background: var(--kasa-accent);
+  color: var(--kasa-accent-ink);
+}
+
+.debt-filters button:focus-visible,
+.settlement-members button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
 }
 
 .paid-filter {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 18px;
+  justify-content: space-between;
+  width: auto;
+  max-width: 100%;
+  min-height: 46px;
+  margin-block: 12px 8px;
+  padding: 8px 12px;
+  --track-background: var(--kasa-line);
+  --track-background-checked: var(--kasa-accent);
 }
 
-.paid-filter input {
-  width: 18px;
-  height: 18px;
+.paid-filter::part(label) {
+  white-space: normal;
 }
 
 .debt {
-  border-top: 1px solid #8884;
-  padding: 18px 0;
+  margin-top: 10px;
 }
 
 .debt-heading {
-  justify-content: space-between;
+  align-items: baseline;
 }
 
-.debt-heading strong {
+.debt-heading h3 {
+  min-width: 0;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.debt-amount {
   white-space: nowrap;
+  font-weight: 800;
 }
 
-.direction {
-  font-weight: 600;
+.debt p {
+  margin-block: 6px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.actions ion-button {
+  max-width: 100%;
+  font-size: 0.82rem;
+  text-transform: none;
+}
+
+.actions ion-button::part(native) {
+  white-space: normal;
 }
 
 .muted {
-  color: var(--ion-color-medium);
-  font-size: 13px;
-  line-height: 1.6;
+  color: var(--kasa-muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
 }
 
 .error {
-  color: var(--ion-color-danger);
+  color: var(--kasa-danger);
 }
 
 .paid {
-  color: var(--ion-color-success);
-  font-weight: 600;
+  color: var(--kasa-receivable);
 }
 
 .description {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.actions {
-  gap: 6px;
 }
 
 .receipt-image {
@@ -128,12 +247,8 @@ h3 {
   height: auto;
 }
 
-@media (max-width: 600px) {
-  .card {
-    padding: 16px;
-  }
-
-  .totals {
-    grid-template-columns: 1fr;
-  }
+.settlement-members .list-row > span.settlement-amount {
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
 }

@@ -1,0 +1,204 @@
+.kasa-ui,
+.kasa-sheet {
+  color-scheme: dark;
+  --ion-background-color: var(--kasa-bg);
+  --ion-text-color: var(--kasa-text);
+  --ion-color-primary: var(--kasa-accent);
+  --ion-color-primary-contrast: var(--kasa-accent-ink);
+
+  ion-content,
+  ion-toolbar {
+    --background: var(--kasa-bg);
+    --color: var(--kasa-text);
+  }
+
+  .page {
+    width: 100%;
+    max-width: 640px;
+    margin-inline: auto;
+    padding: 8px 16px 28px;
+  }
+  
+  .card {
+    padding: 14px;
+    margin-bottom: 12px;
+    border: 1px solid #ffffff0b;
+    border-radius: 14px;
+    background: var(--kasa-surface);
+  }
+
+  .receivable {
+    color: var(--kasa-receivable);
+  }
+
+  .payable {
+    color: var(--kasa-payable);
+  }
+}
+
+ion-modal.bulk-sheet {
+  --height: min(380px, 90dvh);
+  --border-radius: 18px 18px 0 0;
+
+  ion-content {
+    --background: var(--kasa-surface);
+    --color: var(--kasa-text);
+  }
+
+  .bulk-sheet-content {
+    padding: 22px 16px 16px;
+  }
+
+  .bulk-sheet-content > h2 {
+    margin: 0 0 4px;
+    font-size: 1.3rem;
+  }
+
+  .bulk-sheet-content > p {
+    margin: 0 0 14px;
+    color: var(--kasa-muted);
+  }
+
+  .bulk-action {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 60px;
+    margin-bottom: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--kasa-line);
+    border-radius: 12px;
+    background: var(--kasa-surface-raised);
+    color: var(--kasa-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .bulk-action:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  .bulk-action:focus-visible {
+    outline: 2px solid var(--kasa-accent);
+    outline-offset: 2px;
+  }
+
+  .bulk-action-copy {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .bulk-action-copy strong,
+  .bulk-action-copy small {
+    display: block;
+  }
+
+  .bulk-action-copy small {
+    margin-top: 4px;
+    color: var(--kasa-muted);
+  }
+
+  .bulk-action-icon.outgoing {
+    color: var(--kasa-payable);
+  }
+
+  .bulk-action-icon.incoming {
+    color: var(--kasa-receivable);
+  }
+}
+
+.kasa-ui .kasa-member-title span,
+.kasa-ui .kasa-member-title small {
+  display: block;
+}
+
+.kasa-ui .kasa-member-title small {
+  margin-top: 3px;
+  color: var(--kasa-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.kasa-ui .member-detail {
+  min-width: 0;
+}
+
+.kasa-ui .member-detail .member-summary {
+  margin-top: 0;
+}
+
+.kasa-ui .member-bulk-action,
+.kasa-ui .expense-save {
+  --border-radius: 12px;
+  min-height: 48px;
+  margin-inline: 0;
+  font-weight: 700;
+  text-transform: none;
+}
+
+.kasa-ui .expense-form-screen > p:first-child {
+  margin: 0 0 12px;
+  color: var(--kasa-muted);
+}
+
+.kasa-ui .kasa-expense-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 0;
+}
+
+.kasa-ui .expense-field-card,
+.kasa-ui .expense-choice,
+.kasa-ui .card.expense-detail-card {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--kasa-line);
+  border-radius: 14px;
+  background: var(--kasa-surface);
+}
+
+.kasa-ui .expense-field-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.kasa-ui ion-select.expense-choice {
+  width: 100%;
+  min-height: 52px;
+  --highlight-height: 0;
+}
+
+.kasa-ui ion-select.expense-choice::part(text) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.kasa-ui .card.expense-detail-card {
+  margin: 0 0 12px;
+}
+
+.kasa-ui .expense-detail-card h2 {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+.kasa-ui .expense-detail-card p {
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.kasa-ui .expense-detail-card .muted {
+  color: var(--kasa-muted);
+  font-size: 0.85rem;
+}

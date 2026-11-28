@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
@@ -8,6 +8,7 @@ import {
   IonButtons,
   IonContent,
   IonHeader,
+  IonIcon,
   IonInput,
   IonSelect,
   IonSelectOption,
@@ -34,6 +35,7 @@ import { formatMoney } from '../utils/money';
     IonButtons,
     IonContent,
     IonHeader,
+    IonIcon,
     IonInput,
     IonSelect,
     IonSelectOption,
@@ -52,6 +54,13 @@ export class Tab1Page {
   private loadVersion = 0;
 
   readonly groups = this.service.groups;
+  readonly selectedGroupId = signal<string | null>(null);
+  readonly groupForm = signal<'create' | 'join' | null>(null);
+
+  readonly selectedGroup = computed(() =>
+    this.groups().find((group) => group.id === this.selectedGroupId()),
+  );
+
   readonly loading = signal(false);
   readonly busy = signal(false);
   readonly error = signal('');
@@ -61,6 +70,19 @@ export class Tab1Page {
   groupName = '';
   joinCode = '';
   currency: GroupCurrency = 'EUR';
+
+  openGroup(group: Group): void {
+    this.selectedGroupId.set(group.id);
+  }
+
+  memberCountLabel(group: Group): string {
+    const count = group.members.filter((member) => member.isActive).length;
+
+    if (count === 1) return '1 člen';
+    if (count >= 2 && count <= 4) return `${count} členovia`;
+
+    return `${count} členov`;
+  }
 
   async ionViewWillEnter(): Promise<void> {
     await this.loadGroups();
@@ -89,6 +111,7 @@ export class Tab1Page {
     await this.run(async () => {
       await this.service.createGroup(this.groupName, this.currency);
       this.groupName = '';
+      this.groupForm.set(null);
       this.toast.set('Skupina bola vytvorená.');
     });
   }

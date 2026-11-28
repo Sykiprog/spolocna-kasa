@@ -28,7 +28,7 @@ h3 {
   padding: 20px;
   border-radius: 20px;
   margin: 18px 0;
-  background: var(--ion-card-background, var(--ion-background-color));
+  background: var(--kasa-surface);
   border: 1px solid var(--ion-color-step-200, #8884);
 }
 
@@ -73,4 +73,64 @@ form {
 summary {
   cursor: pointer;
   padding: 12px 0;
+}
+
+.rows {
+  display: grid;
+  gap: 10px;
+}
+
+.rows .list-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 68px;
+  padding: 12px 14px;
+  border: 1px solid var(--kasa-line);
+  border-radius: 14px;
+  background: var(--kasa-surface);
+  color: var(--kasa-text);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.row-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.row-copy strong,
+.row-copy small {
+  display: block;
+}
+
+.row-copy small {
+  margin-top: 4px;
+  color: var(--kasa-muted);
+}
+
+.group-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.group-actions ion-button {
+  min-height: 48px;
+  margin-inline: 0;
+  --border-radius: 12px;
+  font-weight: 700;
+  text-transform: none;
+}
+
+.group-detail-title small {
+  display: block;
+  margin-top: 3px;
+  color: var(--kasa-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.2;
 }

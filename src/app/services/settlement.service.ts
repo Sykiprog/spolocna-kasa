@@ -51,7 +51,31 @@ export class SettlementService {
       throw new Error('Vyrovnanie sa nepodarilo načítať.');
     }
 
-    return data as GroupSettlements;
+    const settlement = data as GroupSettlements;
+
+    return {
+      revision: settlement.revision,
+      members: settlement.members.map((member) => {
+        let receivable_cents = 0;
+        let payable_cents = 0;
+
+        const transactions = member.transactions.map((tx) => {
+          const paid = tx.paid === true || tx.confirmed_at != null;
+
+          if (!paid && tx.direction === 'receivable') {
+            receivable_cents += tx.amount_cents;
+          }
+
+          if (!paid && tx.direction === 'payable') {
+            payable_cents += tx.amount_cents;
+          }
+
+          return { ...tx, paid };
+        });
+
+        return { ...member, transactions, receivable_cents, payable_cents };
+      }),
+    };
   }
 
   async markPaid(groupId: string, expenseId: string, revision: string): Promise<void> {
@@ -89,6 +113,31 @@ export class SettlementService {
     if (!userId) throw new Error('Najprv sa prihlás.');
 
     return userId;
+  }
+
+  async bulkUpdate(
+  groupId: string,
+  memberId: string,
+  action: 'report' | 'confirm',
+  revision: string,
+  ): Promise<number> {
+    const userId = this.requireUser();
+
+    const { data, error } = await this.client.rpc('bulk_expense_settlements', {
+      p_group_id: groupId,
+      p_member_id: memberId,
+      p_action: action,
+      p_expected_revision: revision,
+    });
+
+    if (error) throw new Error(error.message);
+    this.ensureSameUser(userId);
+
+    if (typeof data !== 'number') {
+      throw new Error('Počet spracovaných položiek sa nepodarilo načítať.');
+    }
+
+    return data;
   }
 
   private ensureSameUser(userId: string): void {
