@@ -9,6 +9,7 @@
  * https://ionicframework.com/docs/layout/global-stylesheets
  */
 
+@use 'theme/kasa';
 /* Core CSS required for Ionic components to work properly */
 @import "@ionic/angular/css/core.css";
 
@@ -35,3 +36,70 @@
 /* @import "@ionic/angular/css/palettes/dark.always.css"; */
 /* @import "@ionic/angular/css/palettes/dark.class.css"; */
 @import '@ionic/angular/css/palettes/dark.system.css';
+
+.kasa-ui ion-tabs:has(
+  .ion-page:not(.ion-page-hidden):not([aria-hidden='true']) > ion-content.kasa-fullscreen
+) ion-tab-bar {
+  display: none;
+}
+
+.kasa-ui .kasa-header {
+  background: #151d2b;
+  border-bottom: 1px solid #30394b;
+}
+
+.kasa-ui .kasa-header ion-toolbar {
+  --background: #151d2b;
+  --color: var(--kasa-text);
+  --min-height: 52px;
+}
+
+.kasa-ui .kasa-header ion-buttons ion-button {
+  --color: var(--kasa-text);
+}
+
+.kasa-ui .kasa-header ion-title {
+  min-width: 0;
+  font-size: 1.1rem;
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.kasa-ui .overview-group {
+  margin: 0 0 12px;
+}
+
+.kasa-ui ion-select.overview-group-select {
+  --highlight-height: 0;
+  --padding-start: 12px;
+  --padding-end: 12px;
+  width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+  border: 1px solid var(--kasa-line);
+  border-radius: 12px;
+  background: var(--kasa-surface);
+  color: var(--kasa-text);
+  font-weight: 700;
+}
+
+.kasa-ui ion-select.overview-group-select:focus-within {
+  border-color: var(--kasa-accent);
+}
+
+.kasa-ui ion-select.overview-group-select::part(container) {
+  flex: 1;
+  min-width: 0;
+}
+
+.kasa-ui ion-select.overview-group-select::part(text) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.kasa-ui ion-select.overview-group-select::part(icon) {
+  margin-inline-start: auto;
+  color: var(--kasa-muted);
+  opacity: 1;
+}

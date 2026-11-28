@@ -37,3 +37,7 @@ export function formatMoney(cents: number, currency: GroupCurrency): string {
     maximumFractionDigits: 2,
   }).format(cents / 100);
 }
+
+export function formatTableMoney(cents: number, currency: GroupCurrency): string {
+  return formatMoney(cents, currency).replace(/\s+(?=\S+$)/u, ' ');
+}

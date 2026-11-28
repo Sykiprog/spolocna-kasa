@@ -1,10 +1,28 @@
 import { Component } from '@angular/core';
 import { IonTabs, IonTabBar, IonTabButton, IonIcon, IonLabel } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { peopleOutline, receiptOutline, walletOutline } from 'ionicons/icons';
+import {
+  addOutline,
+  arrowBackOutline,
+  arrowDownOutline,
+  arrowUpOutline,
+  chevronDownOutline,
+  chevronForwardOutline,
+  documentTextOutline,
+  ellipsisHorizontal,
+  pencilOutline,
+  peopleOutline,
+  personCircle,
+  personOutline,
+  refreshOutline,
+  scanOutline,
+  timeOutline,
+  walletOutline,
+} from 'ionicons/icons';
 
 @Component({
   selector: 'app-tabs',
+  host: { class: 'kasa-ui' },
   templateUrl: './tabs.page.html',
   styleUrls: ['./tabs.page.scss'],
   standalone: true,
@@ -12,6 +30,23 @@ import { peopleOutline, receiptOutline, walletOutline } from 'ionicons/icons';
 })
 export class TabsPage {
   constructor() {
-    addIcons({ peopleOutline, receiptOutline, walletOutline });
+    addIcons({
+      addOutline,
+      arrowBackOutline,
+      arrowDownOutline,
+      arrowUpOutline,
+      chevronDownOutline,
+      chevronForwardOutline,
+      documentTextOutline,
+      ellipsisHorizontal,
+      pencilOutline,
+      peopleOutline,
+      personCircle,
+      personOutline,
+      refreshOutline,
+      scanOutline,
+      timeOutline,
+      walletOutline,
+    });
   }
 }

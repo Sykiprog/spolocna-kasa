@@ -2,12 +2,14 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import type { OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import {
   AlertController,
   IonButton,
   IonButtons,
   IonContent,
   IonHeader,
+  IonIcon,
   IonInput,
   IonModal,
   IonSelect,
@@ -43,6 +45,7 @@ interface LoadedExpenses extends ExpenseData {
     IonButtons,
     IonContent,
     IonHeader,
+    IonIcon,
     IonInput,
     IonModal,
     IonSelect,
@@ -61,6 +64,7 @@ export class Tab2Page implements OnDestroy {
   private readonly receipts = inject(ReceiptService);
   private readonly alerts = inject(AlertController);
   private readonly content = viewChild(IonContent);
+  private readonly router = inject(Router);
 
   private readonly selection = signal<{
     userId: string;
@@ -92,6 +96,7 @@ export class Tab2Page implements OnDestroy {
   readonly error = signal('');
   readonly toast = signal('');
   readonly money = formatMoney;
+  
 
   readonly receiptUrl = computed(() =>
     this.viewer()?.userId === this.auth.user()?.id ? (this.viewer()?.url ?? '') : '',
@@ -114,6 +119,12 @@ export class Tab2Page implements OnDestroy {
   readonly members = computed(() => this.currentData()?.members ?? []);
   readonly activeMembers = computed(() => this.members().filter((member) => member.isActive));
   readonly expenses = computed(() => this.currentData()?.expenses ?? []);
+  readonly expenseDetailId = signal<string | null>(null);
+  readonly formOpen = signal(false);
+
+  readonly expenseDetail = computed(() =>
+    this.expenses().find((expense) => expense.id === this.expenseDetailId()),
+  );
 
   readonly ready = computed(() => !this.loading() && this.currentData() !== null);
 
@@ -138,6 +149,10 @@ export class Tab2Page implements OnDestroy {
   participantIds: string[] = [];
   splitMode: SplitMode = 'equal';
   shareAmounts: Record<string, string> = {};
+
+  async openAccount(): Promise<void> {
+  await this.router.navigateByUrl('/auth');
+  }
 
   async ionViewWillEnter(): Promise<void> {
     await this.loadPage();
@@ -345,6 +360,7 @@ export class Tab2Page implements OnDestroy {
       }
 
       this.resetForm();
+      this.formOpen.set(false);
 
       this.toast.set(edited ? 'Výdavok bol upravený.' : 'Výdavok bol uložený.');
     } catch (error: unknown) {
@@ -480,11 +496,25 @@ export class Tab2Page implements OnDestroy {
     return expense.createdBy === this.auth.user()?.id;
   }
 
+  openCreateExpense(): void {
+    this.resetForm();
+    this.formOpen.set(true);
+    void this.content()?.scrollToTop();
+  }
+
+  closeExpenseForm(): void {
+    if (this.saving()) return;
+
+    this.resetForm();
+    this.formOpen.set(false);
+  }
+
   editExpense(expense: Expense): void {
     if (!this.canManage(expense) || this.saving() || this.loading()) return;
 
     this.resetForm();
     this.editing.set(expense);
+    this.formOpen.set(true);
     this.title = expense.title;
     this.description = expense.description;
     this.amount = (expense.amountCents / 100).toFixed(2).replace('.', ',');

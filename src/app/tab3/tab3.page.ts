@@ -1,26 +1,32 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import type { OnDestroy } from '@angular/core';
+import { Router } from '@angular/router';
 import {
   AlertController,
   IonButton,
   IonButtons,
   IonContent,
   IonHeader,
+  IonIcon,
   IonModal,
   IonSelect,
   IonSelectOption,
   IonSpinner,
   IonTitle,
+  IonToast,
+  IonToggle,
   IonToolbar,
 } from '@ionic/angular';
+
 
 import { AuthService } from '../services/auth.service';
 import { GroupService } from '../services/group.service';
 import { ReceiptService } from '../services/receipt.service';
 import type { GroupSettlements, SettlementMember, SettlementTransaction } from '../services/settlement.service';
 import { SettlementService } from '../services/settlement.service';
-import { formatMoney } from '../utils/money';
+import { formatMoney, formatTableMoney } from '../utils/money';
+
 
 type DebtFilter = 'all' | 'receivable' | 'payable';
 
@@ -35,11 +41,14 @@ type DebtFilter = 'all' | 'receivable' | 'payable';
     IonButtons,
     IonContent,
     IonHeader,
+    IonIcon,
     IonModal,
     IonSelect,
     IonSelectOption,
     IonSpinner,
     IonTitle,
+    IonToast,
+    IonToggle,
     IonToolbar,
   ],
 })
@@ -49,6 +58,8 @@ export class Tab3Page implements OnDestroy {
   private readonly settlementsService = inject(SettlementService);
   private readonly receipts = inject(ReceiptService);
   private readonly alerts = inject(AlertController);
+  private readonly router = inject(Router);
+  private readonly content = viewChild(IonContent);
 
   private readonly loaded = signal<{
     userId: string;
@@ -66,6 +77,7 @@ export class Tab3Page implements OnDestroy {
   private receiptVersion = 0;
 
   readonly money = formatMoney;
+  readonly tableMoney = formatTableMoney;
   readonly groups = this.groupsService.groups;
   readonly selectedGroupId = signal<string | null>(null);
 
@@ -107,6 +119,37 @@ export class Tab3Page implements OnDestroy {
       .filter((member) => member.transactions.length > 0),
   );
 
+  readonly selectedMemberId = signal<string | null>(null);
+
+  readonly selectedMember = computed(() =>
+    this.settlement()?.members.find(
+      (member) => member.user_id === this.selectedMemberId(),
+    ),
+  );
+
+  readonly memberDifference = computed(() => {
+    const member = this.selectedMember();
+
+    return member
+      ? Math.abs(member.receivable_cents - member.payable_cents)
+      : 0;
+  });
+
+  readonly selectedTransactions = computed(() =>
+    (this.selectedMember()?.transactions ?? []).filter(
+      (tx) =>
+        (this.showPaid() || !tx.paid) &&
+        (this.filter() === 'all' || tx.direction === this.filter()),
+    ),
+  );
+
+  readonly bulkOpen = signal(false);
+  readonly bulkConfirming = signal(false);
+  readonly bulkMessage = signal('');
+
+  readonly bulkReport = computed(() => this.bulkSummary('report'));
+  readonly bulkConfirm = computed(() => this.bulkSummary('confirm'));
+
   readonly receiptUrl = computed(() => {
     const viewer = this.viewer();
 
@@ -115,8 +158,22 @@ export class Tab3Page implements OnDestroy {
       : '';
   });
 
+  async openAccount(): Promise<void> {
+    await this.router.navigateByUrl('/auth');
+  }
+
   async ionViewWillEnter(): Promise<void> {
     await this.loadPage();
+  }
+
+  openMember(memberId: string): void {
+    this.selectedMemberId.set(memberId);
+    void this.content()?.scrollToTop();
+  }
+
+  closeMember(): void {
+    this.selectedMemberId.set(null);
+    void this.content()?.scrollToTop();
   }
 
   ionViewWillLeave(): void {
@@ -157,6 +214,10 @@ export class Tab3Page implements OnDestroy {
 
       const group = this.groups().find((item) => item.id === wanted) ?? this.groups()[0];
 
+      if (this.selectedGroupId() !== (group?.id ?? null)) {
+        this.selectedMemberId.set(null);
+      }
+
       this.selectedGroupId.set(group?.id ?? null);
 
       if (group) {
@@ -180,6 +241,98 @@ export class Tab3Page implements OnDestroy {
       }
     }
   }
+
+  private bulkSummary(action: 'report' | 'confirm'): {
+  count: number;
+  cents: number;
+} {
+  const matching = (this.selectedMember()?.transactions ?? []).filter(
+    (tx) =>
+      !tx.paid &&
+      (action === 'report'
+        ? tx.direction === 'payable' && !tx.payment_reported
+        : tx.direction === 'receivable' && tx.payment_reported),
+  );
+
+  return {
+    count: matching.length,
+    cents: matching.reduce((total, tx) => total + tx.amount_cents, 0),
+  };
+}
+
+async runBulk(action: 'report' | 'confirm'): Promise<void> {
+  const group = this.selectedGroup();
+  const member = this.selectedMember();
+  const revision = this.settlement()?.revision;
+  const userId = this.auth.user()?.id;
+  const summary = action === 'report' ? this.bulkReport() : this.bulkConfirm();
+
+  if (
+    !group || !member || !revision || !userId || !summary.count ||
+    this.loading() || this.paymentBusy() || this.bulkConfirming()
+  ) {
+    return;
+  }
+
+  this.bulkConfirming.set(true);
+
+  try {
+    const report = action === 'report';
+    const accepted = await this.ask(
+      report ? 'Označiť platby ako odoslané?' : 'Potvrdiť prijaté platby?',
+      `${member.display_name} · ${this.money(summary.cents, group.currency)}`,
+      report
+        ? `Označ ${summary.count} položiek iba po skutočnom odoslaní platieb.`
+        : `Potvrď ${summary.count} položiek iba po skutočnom prijatí platieb.`,
+      report ? 'Označiť ako odoslané' : 'Potvrdiť prijatie',
+    );
+
+    if (!accepted) return;
+
+    this.bulkOpen.set(false);
+
+    if (
+      userId !== this.auth.user()?.id ||
+      group.id !== this.selectedGroup()?.id ||
+      member.user_id !== this.selectedMember()?.user_id ||
+      revision !== this.settlement()?.revision ||
+      this.loading() ||
+      this.paymentBusy()
+    ) {
+      this.error.set('Prehľad sa zmenil. Skontroluj položky a potvrď ich znova.');
+      return;
+    }
+
+    this.paymentBusy.set(true);
+    this.error.set('');
+
+    try {
+      const count = await this.settlementsService.bulkUpdate(
+        group.id,
+        member.user_id,
+        action,
+        revision,
+      );
+
+      await this.loadPage(group.id);
+      this.bulkMessage.set(`Spracované položky: ${count}`);
+    } catch (error: unknown) {
+      if (userId === this.auth.user()?.id) {
+        const message = this.message(error);
+
+        if (message.includes('Obnov prehľad')) {
+          await this.loadPage(group.id);
+        }
+
+        this.error.set(message);
+      }
+    } finally {
+      this.paymentBusy.set(false);
+    }
+  } finally {
+    this.bulkConfirming.set(false);
+  }
+}
 
   async markPaid(tx: SettlementTransaction): Promise<void> {
     if (tx.direction !== 'payable' || tx.paid || tx.payment_reported) return;
