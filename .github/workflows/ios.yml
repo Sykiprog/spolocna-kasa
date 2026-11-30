@@ -1,0 +1,105 @@
+name: iOS IPA
+
+on:
+  push:
+    branches:
+      - feature/ios
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ios:
+    name: Zostavit IPA
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    env:
+      CI: "true"
+      NG_CLI_ANALYTICS: "false"
+      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+
+    steps:
+      - name: Stiahnut zdrojovy kod
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Nastavit Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Overit Xcode
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Nainstalovat zavislosti
+        run: npm ci
+
+      - name: Zostavit webovu aplikaciu
+        run: npx ng build --configuration production
+
+      - name: Pripravit iOS projekt
+        run: |
+          if [ ! -d ios/App ]; then
+            npx cap add ios --packagemanager SPM
+          fi
+          npx cap sync ios
+
+      - name: Nastavit povolenia pre blocky
+        run: |
+          python3 - <<'PY'
+          import plistlib
+          from pathlib import Path
+
+          path = Path("ios/App/App/Info.plist")
+          with path.open("rb") as source:
+              info = plistlib.load(source)
+
+          info["NSCameraUsageDescription"] = "Fotoaparát slúži na odfotenie bločku k výdavku."
+          info["NSPhotoLibraryUsageDescription"] = "Prístup k fotkám slúži na výber bločku k výdavku."
+
+          with path.open("wb") as target:
+              plistlib.dump(info, target, sort_keys=False)
+          PY
+
+      - name: Zostavit aplikaciu pre iPhone
+        run: >
+          xcodebuild
+          -project ios/App/App.xcodeproj
+          -scheme App
+          -configuration Release
+          -sdk iphoneos
+          -destination "generic/platform=iOS"
+          -derivedDataPath "$RUNNER_TEMP/ios-build"
+          CODE_SIGNING_ALLOWED=NO
+          CODE_SIGNING_REQUIRED=NO
+          CODE_SIGN_IDENTITY=""
+          build
+
+      - name: Vytvorit IPA
+        run: |
+          APP_PATH="$RUNNER_TEMP/ios-build/Build/Products/Release-iphoneos/App.app"
+          test -d "$APP_PATH"
+
+          mkdir -p "$RUNNER_TEMP/ios-package/Payload"
+          ditto "$APP_PATH" "$RUNNER_TEMP/ios-package/Payload/App.app"
+
+          cd "$RUNNER_TEMP/ios-package"
+          zip -qry "$GITHUB_WORKSPACE/spolocna-kasa-unsigned.ipa" Payload
+
+      - name: Ulozit IPA na stiahnutie
+        uses: actions/upload-artifact@v4
+        with:
+          name: spolocna-kasa-ios
+          path: spolocna-kasa-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
