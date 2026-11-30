@@ -3,7 +3,8 @@ name: iOS IPA
 on:
   push:
     branches:
-      - feature/ios
+      - main
+      - chore/finalizacia
   workflow_dispatch:
 
 permissions:
@@ -45,7 +46,7 @@ jobs:
         run: npm ci
 
       - name: Zostavit webovu aplikaciu
-        run: npx ng build --configuration production
+        run: npm run build
 
       - name: Pripravit iOS projekt
         run: |
@@ -53,6 +54,14 @@ jobs:
             npx cap add ios --packagemanager SPM
           fi
           npx cap sync ios
+
+      - name: Vygenerovat ikony a splash screen
+        run: >
+          npx capacitor-assets generate --ios --assetPath assets
+          --iconBackgroundColor "#2563eb"
+          --iconBackgroundColorDark "#2563eb"
+          --splashBackgroundColor "#2563eb"
+          --splashBackgroundColorDark "#2563eb"
 
       - name: Nastavit povolenia pre blocky
         run: |
@@ -102,4 +111,4 @@ jobs:
           name: spolocna-kasa-ios
           path: spolocna-kasa-unsigned.ipa
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30

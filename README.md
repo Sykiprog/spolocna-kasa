@@ -247,3 +247,27 @@ Pri bežnom používaní nainštalovanej aplikácie nemusí
 na počítači bežať vývojový server.
 
 Komunikácia so spoločnou databázou vyžaduje internetové pripojenie.
+## Ikona a mobilné zostavenia na GitHube
+
+Zdroj vlastnej ikony je uložený v `assets/icon.svg`.
+Ikony a spúšťacie obrazovky generuje `@capacitor/assets`.
+
+Po odoslaní zmien do vetvy `main` alebo `chore/finalizacia`
+sa spúšťajú mobilné zostavenia:
+
+| Workflow | Artefakt | Súbor v stiahnutom ZIPe |
+| --- | --- | --- |
+| Android APK | spolocna-kasa-android | app-debug.apk |
+| iOS IPA | spolocna-kasa-ios | spolocna-kasa-unsigned.ipa |
+
+Artefakty sú po úspešnom zostavení dostupné v GitHub Actions
+v detaile príslušného behu. Uchovávajú sa 30 dní.
+
+Android APK je debug zostavenie určené na školské testovanie.
+Podpis izolovaných CI zostavení sa môže líšiť od staršej
+lokálnej inštalácie. Pri konflikte podpisov môže byť potrebné
+starú testovaciu aplikáciu odinštalovať a potom sa znovu prihlásiť.
+Údaje uložené v Supabase zostávajú zachované.
+
+iOS IPA je nepodpísané a pred inštaláciou na iPhone
+vyžaduje podpísanie.
