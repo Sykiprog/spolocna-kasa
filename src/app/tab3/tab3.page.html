@@ -1,42 +1,31 @@
 <ion-header class="ion-no-border kasa-header">
   <ion-toolbar>
     @if (selectedMember(); as member) {
-      <ion-buttons slot="start">
-        <ion-button
-          aria-label="Späť"
-          [disabled]="paymentBusy()"
-          (click)="closeMember()"
-        >
-          <ion-icon slot="icon-only" name="arrow-back-outline" />
-        </ion-button>
-      </ion-buttons>
+    <ion-buttons slot="start">
+      <ion-button aria-label="Späť" [disabled]="paymentBusy()" (click)="closeMember()">
+        <ion-icon slot="icon-only" name="arrow-back-outline" />
+      </ion-button>
+    </ion-buttons>
 
-      <ion-title class="kasa-member-title">
-        <span>{{ member.display_name }}</span>
-        <small>
-          {{ selectedGroup()?.name }} · {{ selectedGroup()?.currency }}
-          @if (!member.is_active) {
-            · bývalý člen
-          }
-        </small>
-      </ion-title>
+    <ion-title class="kasa-member-title">
+      <span>{{ member.display_name }}</span>
+      <small>
+        {{ selectedGroup()?.name }} · {{ selectedGroup()?.currency }} @if (!member.is_active) { · bývalý člen }
+      </small>
+    </ion-title>
     } @else {
-      <ion-title>Vyrovnanie</ion-title>
+    <ion-title>Vyrovnanie</ion-title>
     }
 
     <ion-buttons slot="end">
-      <ion-button
-        aria-label="Obnoviť vyrovnanie"
-        [disabled]="loading() || paymentBusy()"
-        (click)="loadPage()"
-      >
+      <ion-button aria-label="Obnoviť vyrovnanie" [disabled]="loading() || paymentBusy()" (click)="loadPage()">
         <ion-icon slot="icon-only" name="refresh-outline" />
       </ion-button>
 
       @if (!selectedMemberId()) {
-        <ion-button aria-label="Účet" (click)="openAccount()">
-          <ion-icon slot="icon-only" name="person-outline" />
-        </ion-button>
+      <ion-button aria-label="Účet" (click)="openAccount()">
+        <ion-icon slot="icon-only" name="person-outline" />
+      </ion-button>
       }
     </ion-buttons>
   </ion-toolbar>
@@ -45,266 +34,208 @@
 <ion-content [class.kasa-fullscreen]="selectedMemberId() !== null">
   <main class="page">
     @if (!selectedMemberId() && groups().length) {
-      <section class="overview-group">
-        <ion-select
-          class="overview-group-select"
-          aria-label="Skupina"
-          toggleIcon="chevron-down-outline"
-          [value]="selectedGroupId()"
-          [disabled]="loading() || paymentBusy()"
-          (ionChange)="loadPage($event.detail.value)"
-        >
-          @for (group of groups(); track group.id) {
-            <ion-select-option [value]="group.id">
-              {{ group.name }} · {{ group.currency }}
-            </ion-select-option>
-          }
-        </ion-select>
-      </section>
-    }
-
-    @if (error()) {
-      <p class="error" role="alert">{{ error() }}</p>
-    }
-
-    @if (loading()) {
-      <p role="status">Načítavam vyrovnanie…</p>
-    } @else if (!groups().length && !error()) {
-      <p>Zatiaľ nemáš žiadnu skupinu.</p>
-    }
-
-    @if (selectedGroup(); as group) {
-      @if (settlement(); as data) {
-        @if (selectedMember(); as member) {
-          <article class="member-detail">
-
-            <div class="member-summary">
-              <div class="member-totals">
-                <p>
-                  <span>Dlhuje ti</span>
-                  <strong class="member-receivable">
-                    {{ money(member.receivable_cents, group.currency).replace('\u00a0CZK', ' CZK') }}
-                  </strong>
-                </p>
-
-                <p>
-                  <span>Ty dlhuješ</span>
-                  <strong class="member-payable">
-                    {{ money(member.payable_cents, group.currency).replace('\u00a0CZK', ' CZK') }}
-                  </strong>
-                </p>
-              </div>
-
-              <div class="member-difference">
-                <span>Rozdiel</span>
-                <strong>{{ money(memberDifference(), group.currency) }}</strong>
-              </div>
-            </div>
-
-            <h2 class="debt-list-title">Položky dlhu</h2>
-
-            <div class="filters debt-filters" role="group" aria-label="Filter dlhov">
-              <button
-                type="button"
-                [attr.aria-pressed]="filter() === 'all'"
-                (click)="setFilter('all')"
-              >
-                Všetko
-              </button>
-
-              <button
-                type="button"
-                [attr.aria-pressed]="filter() === 'receivable'"
-                (click)="setFilter('receivable')"
-              >
-                Dlžia mi
-              </button>
-
-              <button
-                type="button"
-                [attr.aria-pressed]="filter() === 'payable'"
-                (click)="setFilter('payable')"
-              >
-                Dlžím ja
-              </button>
-            </div>
-
-            <ion-button
-              expand="block"
-              [disabled]="loading() || paymentBusy()"
-              (click)="bulkOpen.set(true)"
-              class="member-bulk-action"
-            >
-              Hromadné potvrdenie
-            </ion-button>
-
-            <ion-toggle
-              class="paid-filter"
-              labelPlacement="start"
-              justify="space-between"
-              [checked]="showPaid()"
-              (ionChange)="showPaid.set($event.detail.checked)"
-            >
-              Zobraziť aj uhradené
-            </ion-toggle>
-
-            @for (tx of selectedTransactions(); track tx.id) {
-              <section class="debt">
-                <div class="debt-heading">
-                  <h3>{{ tx.title }}</h3>
-                  <strong
-                    class="debt-amount"
-                    [class.member-receivable]="tx.direction === 'receivable'"
-                    [class.member-payable]="tx.direction === 'payable'"
-                  >
-                    {{ money(tx.amount_cents, group.currency) }}
-                  </strong>
-                </div>
-
-                @if (tx.paid) {
-                  <p class="paid">
-                    Uhradené ·
-                    {{ tx.direction === 'receivable'
-                      ? member.display_name + ' → ty'
-                      : 'Ty → ' + member.display_name }}
-                  </p>
-
-                  <p class="muted">
-                    Potvrdené {{ tx.confirmed_at | date: 'd. M. yyyy HH:mm' }}
-                  </p>
-                } @else {
-                  <p class="direction">
-                    {{ tx.direction === 'receivable'
-                      ? member.display_name + ' ti dlhuje za tento výdavok.'
-                      : 'Ty dlhuješ za tento výdavok.' }}
-                  </p>
-
-                  @if (tx.payment_reported) {
-                    <p class="muted">Platba označená ako odoslaná, čaká na potvrdenie.</p>
-                  }
-                }
-
-                <p class="muted">
-                  Celý výdavok: {{ money(tx.expense_amount_cents, group.currency) }}
-                  · {{ tx.created_at | date: 'd. M. yyyy HH:mm' }}
-                </p>
-
-                @if (tx.description) {
-                  <p class="description">{{ tx.description }}</p>
-                }
-
-                <div class="actions">
-                  @if (tx.receipt_path) {
-                    <ion-button
-                      size="small"
-                      fill="outline"
-                      [disabled]="receiptBusy()"
-                      (click)="showReceipt(tx.receipt_path)"
-                    >
-                      Zobraziť bloček
-                    </ion-button>
-                  }
-
-                  @if (!tx.paid) {
-                    @if (tx.direction === 'payable') {
-                      <ion-button
-                        size="small"
-                        fill="outline"
-                        [disabled]="loading() || paymentBusy() || tx.payment_reported"
-                        (click)="markPaid(tx)"
-                      >
-                        Označiť ako zaplatené
-                      </ion-button>
-                    }
-
-                    @if (tx.direction === 'receivable' && tx.payment_reported) {
-                      <ion-button
-                        size="small"
-                        [disabled]="loading() || paymentBusy()"
-                        (click)="confirmPayment(member, tx)"
-                      >
-                        Potvrdiť prijatie
-                      </ion-button>
-                    } @else if (isOwner() && !member.is_active) {
-                      <ion-button
-                        size="small"
-                        [disabled]="loading() || paymentBusy()"
-                        (click)="confirmPayment(member, tx)"
-                      >
-                        Zaevidovať vyrovnanie
-                      </ion-button>
-                    }
-                  }
-                </div>
-
-                @if (!member.is_active && !tx.paid && !isOwner()) {
-                  <p class="muted">Vyrovnanie s bývalým členom môže zaevidovať správca.</p>
-                }
-              </section>
-            } @empty {
-              <p class="muted">Pre tento filter nie sú žiadne záznamy.</p>
-            }
-
-          </article>
-        } @else {
-          <section class="settlement-overview-totals" aria-label="Súhrn vyrovnania">
-            <div class="card">
-              <span>Dlžia mi</span>
-              <strong class="member-receivable">
-                {{ money(owedToMe(), group.currency).replace('\u00a0CZK', ' CZK') }}
-              </strong>
-            </div>
-
-            <div class="card">
-              <span>Dlžím ja</span>
-              <strong class="member-payable">
-                {{ money(iOwe(), group.currency).replace('\u00a0CZK', ' CZK') }}
-              </strong>
-            </div>
-          </section>
-
-          <h2 class="settlement-members-title">Členovia</h2>
-          <div class="rows settlement-members">
-            <div class="member-heading" aria-hidden="true">
-              <ion-icon class="member-column-icon" name="person-circle" />
-              <span>Dlží mi</span>
-              <span>Dlžím ja</span>
-              <span></span>
-            </div>
-
-            @for (member of data.members; track member.user_id) {
-              <button type="button" class="list-row" (click)="openMember(member.user_id)">
-                <span class="member-name">
-                  <span class="row-copy">
-                    <strong>{{ member.display_name }}</strong>
-                    @if (!member.is_active) {
-                      <small>Bývalý člen</small>
-                    }
-                  </span>
-                </span>
-                <span class="settlement-amount" [class.receivable]="member.receivable_cents !== 0">
-                  {{ money(member.receivable_cents, group.currency).replace('\u00a0CZK', ' CZK') }}
-                </span>
-
-                <span class="settlement-amount" [class.payable]="member.payable_cents !== 0">
-                  {{ money(member.payable_cents, group.currency).replace('\u00a0CZK', ' CZK') }}
-                </span>
-
-                <ion-icon aria-hidden="true" name="chevron-forward-outline" />
-              </button>
-            } @empty {
-              <p class="members-empty">Zatiaľ tu nie sú žiadne dlhy.</p>
-            }
-          </div>
+    <section class="overview-group">
+      <ion-select
+        class="overview-group-select"
+        aria-label="Skupina"
+        toggleIcon="chevron-down-outline"
+        [value]="selectedGroupId()"
+        [disabled]="loading() || paymentBusy()"
+        (ionChange)="loadPage($event.detail.value)"
+      >
+        @for (group of groups(); track group.id) {
+        <ion-select-option [value]="group.id"> {{ group.name }} · {{ group.currency }} </ion-select-option>
         }
-      }
-    }
+      </ion-select>
+    </section>
+    } @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+    } @if (loading()) {
+    <p role="status">Načítavam vyrovnanie…</p>
+    } @else if (!groups().length && !error()) {
+    <p>Zatiaľ nemáš žiadnu skupinu.</p>
+    } @if (selectedGroup(); as group) { @if (settlement(); as data) { @if (selectedMember(); as member) {
+    <article class="member-detail">
+      <div class="member-summary">
+        <div class="member-totals">
+          <p>
+            <span>Dlhuje ti</span>
+            <strong class="member-receivable">
+              {{ money(member.receivable_cents, group.currency).replace('\u00a0CZK', ' CZK') }}
+            </strong>
+          </p>
 
-    @if (receiptBusy()) {
-      <p role="status">
-        <ion-spinner name="dots" />
-        Načítavam bloček…
-      </p>
+          <p>
+            <span>Ty dlhuješ</span>
+            <strong class="member-payable">
+              {{ money(member.payable_cents, group.currency).replace('\u00a0CZK', ' CZK') }}
+            </strong>
+          </p>
+        </div>
+
+        <div class="member-difference">
+          <span>Rozdiel</span>
+          <strong>{{ money(memberDifference(), group.currency) }}</strong>
+        </div>
+      </div>
+
+      <h2 class="debt-list-title">Položky dlhu</h2>
+
+      <div class="filters debt-filters" role="group" aria-label="Filter dlhov">
+        <button type="button" [attr.aria-pressed]="filter() === 'all'" (click)="setFilter('all')">Všetko</button>
+
+        <button type="button" [attr.aria-pressed]="filter() === 'receivable'" (click)="setFilter('receivable')">
+          Dlžia mi
+        </button>
+
+        <button type="button" [attr.aria-pressed]="filter() === 'payable'" (click)="setFilter('payable')">
+          Dlžím ja
+        </button>
+      </div>
+
+      <ion-button
+        expand="block"
+        [disabled]="loading() || paymentBusy()"
+        (click)="bulkOpen.set(true)"
+        class="member-bulk-action"
+      >
+        Hromadné potvrdenie
+      </ion-button>
+
+      <ion-toggle
+        class="paid-filter"
+        labelPlacement="start"
+        justify="space-between"
+        [checked]="showPaid()"
+        (ionChange)="showPaid.set($event.detail.checked)"
+      >
+        Zobraziť aj uhradené
+      </ion-toggle>
+
+      @for (tx of selectedTransactions(); track tx.id) {
+      <section class="debt">
+        <div class="debt-heading">
+          <h3>{{ tx.title }}</h3>
+          <strong
+            class="debt-amount"
+            [class.member-receivable]="tx.direction === 'receivable'"
+            [class.member-payable]="tx.direction === 'payable'"
+          >
+            {{ money(tx.amount_cents, group.currency) }}
+          </strong>
+        </div>
+
+        @if (tx.paid) {
+        <p class="paid">
+          Uhradené · {{ tx.direction === 'receivable' ? member.display_name + ' → ty' : 'Ty → ' + member.display_name }}
+        </p>
+
+        <p class="muted">Potvrdené {{ tx.confirmed_at | date: 'd. M. yyyy HH:mm' }}</p>
+        } @else {
+        <p class="direction">
+          {{ tx.direction === 'receivable' ? member.display_name + ' ti dlhuje za tento výdavok.' : 'Ty dlhuješ za tento
+          výdavok.' }}
+        </p>
+
+        @if (tx.payment_reported) {
+        <p class="muted">Platba označená ako odoslaná, čaká na potvrdenie.</p>
+        } }
+
+        <p class="muted">
+          Celý výdavok: {{ money(tx.expense_amount_cents, group.currency) }} · {{ tx.created_at | date: 'd. M. yyyy
+          HH:mm' }}
+        </p>
+
+        @if (tx.description) {
+        <p class="description">{{ tx.description }}</p>
+        }
+
+        <div class="actions">
+          @if (tx.receipt_path) {
+          <ion-button size="small" fill="outline" [disabled]="receiptBusy()" (click)="showReceipt(tx.receipt_path)">
+            Zobraziť bloček
+          </ion-button>
+          } @if (!tx.paid) { @if (tx.direction === 'payable') {
+          <ion-button
+            size="small"
+            fill="outline"
+            [disabled]="loading() || paymentBusy() || tx.payment_reported"
+            (click)="markPaid(tx)"
+          >
+            Označiť ako zaplatené
+          </ion-button>
+          } @if (tx.direction === 'receivable' && tx.payment_reported) {
+          <ion-button size="small" [disabled]="loading() || paymentBusy()" (click)="confirmPayment(member, tx)">
+            Potvrdiť prijatie
+          </ion-button>
+          } @else if (isOwner() && !member.is_active) {
+          <ion-button size="small" [disabled]="loading() || paymentBusy()" (click)="confirmPayment(member, tx)">
+            Zaevidovať vyrovnanie
+          </ion-button>
+          } }
+        </div>
+
+        @if (!member.is_active && !tx.paid && !isOwner()) {
+        <p class="muted">Vyrovnanie s bývalým členom môže zaevidovať správca.</p>
+        }
+      </section>
+      } @empty {
+      <p class="muted">Pre tento filter nie sú žiadne záznamy.</p>
+      }
+    </article>
+    } @else {
+    <section class="settlement-overview-totals" aria-label="Súhrn vyrovnania">
+      <div class="card">
+        <span>Dlžia mi</span>
+        <strong class="member-receivable">
+          {{ money(owedToMe(), group.currency).replace('\u00a0CZK', ' CZK') }}
+        </strong>
+      </div>
+
+      <div class="card">
+        <span>Dlžím ja</span>
+        <strong class="member-payable"> {{ money(iOwe(), group.currency).replace('\u00a0CZK', ' CZK') }} </strong>
+      </div>
+    </section>
+
+    <h2 class="settlement-members-title">Členovia</h2>
+    <div class="rows settlement-members">
+      <div class="member-heading" aria-hidden="true">
+        <ion-icon class="member-column-icon" name="person-circle" />
+        <span>Dlží mi</span>
+        <span>Dlžím ja</span>
+        <span></span>
+      </div>
+
+      @for (member of data.members; track member.user_id) {
+      <button type="button" class="list-row" (click)="openMember(member.user_id)">
+        <span class="member-name">
+          <span class="row-copy">
+            <strong>{{ member.display_name }}</strong>
+            @if (!member.is_active) {
+            <small>Bývalý člen</small>
+            }
+          </span>
+        </span>
+        <span class="settlement-amount" [class.receivable]="member.receivable_cents !== 0">
+          {{ money(member.receivable_cents, group.currency).replace('\u00a0CZK', ' CZK') }}
+        </span>
+
+        <span class="settlement-amount" [class.payable]="member.payable_cents !== 0">
+          {{ money(member.payable_cents, group.currency).replace('\u00a0CZK', ' CZK') }}
+        </span>
+
+        <ion-icon aria-hidden="true" name="chevron-forward-outline" />
+      </button>
+      } @empty {
+      <p class="members-empty">Zatiaľ tu nie sú žiadne dlhy.</p>
+      }
+    </div>
+    } } } @if (receiptBusy()) {
+    <p role="status">
+      <ion-spinner name="dots" />
+      Načítavam bloček…
+    </p>
     }
   </main>
 
@@ -318,56 +249,46 @@
   >
     <ng-template>
       <ion-content>
-        @if (selectedMember(); as member) {
-          @if (selectedGroup(); as group) {
-            <section class="bulk-sheet-content">
-              <h2>Hromadné úpravy</h2>
-              <p class="muted">{{ member.display_name }} · {{ group.name }}</p>
+        @if (selectedMember(); as member) { @if (selectedGroup(); as group) {
+        <section class="bulk-sheet-content">
+          <h2>Hromadné úpravy</h2>
+          <p class="muted">{{ member.display_name }} · {{ group.name }}</p>
 
-              <button
-                type="button"
-                class="bulk-action"
-                [disabled]="!bulkReport().count || bulkConfirming() || paymentBusy()"
-                (click)="runBulk('report')"
-              >
-                <ion-icon class="bulk-action-icon outgoing" name="arrow-up-outline" aria-hidden="true" />
+          <button
+            type="button"
+            class="bulk-action"
+            [disabled]="!bulkReport().count || bulkConfirming() || paymentBusy()"
+            (click)="runBulk('report')"
+          >
+            <ion-icon class="bulk-action-icon outgoing" name="arrow-up-outline" aria-hidden="true" />
 
-                <span class="bulk-action-copy">
-                  <strong>Označiť platby ako odoslané</strong>
-                  <small>
-                    {{ bulkReport().count }} položiek ·
-                    {{ money(bulkReport().cents, group.currency) }}
-                  </small>
-                </span>
+            <span class="bulk-action-copy">
+              <strong>Označiť platby ako odoslané</strong>
+              <small> {{ bulkReport().count }} položiek · {{ money(bulkReport().cents, group.currency) }} </small>
+            </span>
 
-                <ion-icon name="chevron-forward-outline" aria-hidden="true" />
-              </button>
+            <ion-icon name="chevron-forward-outline" aria-hidden="true" />
+          </button>
 
-              <button
-                type="button"
-                class="bulk-action"
-                [disabled]="!bulkConfirm().count || bulkConfirming() || paymentBusy()"
-                (click)="runBulk('confirm')"
-              >
-                <ion-icon class="bulk-action-icon incoming" name="arrow-down-outline" aria-hidden="true" />
+          <button
+            type="button"
+            class="bulk-action"
+            [disabled]="!bulkConfirm().count || bulkConfirming() || paymentBusy()"
+            (click)="runBulk('confirm')"
+          >
+            <ion-icon class="bulk-action-icon incoming" name="arrow-down-outline" aria-hidden="true" />
 
-                <span class="bulk-action-copy">
-                  <strong>Potvrdiť prijaté platby</strong>
-                  <small>
-                    {{ bulkConfirm().count }} položiek ·
-                    {{ money(bulkConfirm().cents, group.currency) }}
-                  </small>
-                </span>
+            <span class="bulk-action-copy">
+              <strong>Potvrdiť prijaté platby</strong>
+              <small> {{ bulkConfirm().count }} položiek · {{ money(bulkConfirm().cents, group.currency) }} </small>
+            </span>
 
-                <ion-icon name="chevron-forward-outline" aria-hidden="true" />
-              </button>
+            <ion-icon name="chevron-forward-outline" aria-hidden="true" />
+          </button>
 
-              <ion-button expand="block" fill="clear" (click)="bulkOpen.set(false)">
-                Zavrieť
-              </ion-button>
-            </section>
-          }
-        }
+          <ion-button expand="block" fill="clear" (click)="bulkOpen.set(false)"> Zavrieť </ion-button>
+        </section>
+        } }
       </ion-content>
     </ng-template>
   </ion-modal>

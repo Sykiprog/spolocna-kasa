@@ -1,0 +1,81 @@
+name: Android APK
+
+on:
+  push:
+    branches:
+      - main
+      - chore/finalizacia
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-android:
+    name: Zostavit APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    env:
+      CI: "true"
+      NG_CLI_ANALYTICS: "false"
+
+    steps:
+      - name: Stiahnut zdrojovy kod
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Nastavit Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Nastavit JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: jetbrains
+          java-version: "21"
+          cache: gradle
+
+      - name: Nainstalovat zavislosti
+        run: npm ci
+
+      - name: Pripravit Android SDK
+        run: >
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "platforms;android-36" "build-tools;35.0.0"
+
+      - name: Zostavit webovu aplikaciu
+        run: npm run build
+
+      - name: Synchronizovat Android projekt
+        run: npx cap sync android
+
+      - name: Vygenerovat ikony a splash screen
+        run: >
+          npx capacitor-assets generate --android --assetPath assets
+          --iconBackgroundColor "#2563eb"
+          --iconBackgroundColorDark "#2563eb"
+          --splashBackgroundColor "#2563eb"
+          --splashBackgroundColorDark "#2563eb"
+
+      - name: Povolit spustenie Gradle Wrappera
+        run: chmod +x android/gradlew
+
+      - name: Zostavit APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Ulozit APK na stiahnutie
+        uses: actions/upload-artifact@v4
+        with:
+          name: spolocna-kasa-android
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30

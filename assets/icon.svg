@@ -1,0 +1,46 @@
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="1024"
+  height="1024"
+  viewBox="0 0 1024 1024"
+>
+  <title>Spoločná kasa</title>
+
+  <rect width="1024" height="1024" fill="#2563eb"/>
+
+  <path
+    d="M286 382V326c0-30 22-56 52-60l323-46c35-5 65 22 65 57v105"
+    fill="none"
+    stroke="#ffffff"
+    stroke-width="38"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <rect
+    x="228"
+    y="350"
+    width="568"
+    height="416"
+    rx="88"
+    fill="#ffffff"
+  />
+
+  <circle cx="368" cy="552" r="53" fill="#5eead4"/>
+  <circle cx="445" cy="608" r="53" fill="#14b8a6"/>
+
+  <path
+    d="M368 530v44M445 586v44"
+    fill="none"
+    stroke="#ffffff"
+    stroke-width="12"
+    stroke-linecap="round"
+  />
+
+  <path
+    d="M670 470h126v176H670a88 88 0 0 1 0-176Z"
+    fill="#1d4ed8"
+  />
+
+  <circle cx="679" cy="558" r="21" fill="#ffffff"/>
+</svg>

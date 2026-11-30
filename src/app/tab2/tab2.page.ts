@@ -96,7 +96,6 @@ export class Tab2Page implements OnDestroy {
   readonly error = signal('');
   readonly toast = signal('');
   readonly money = formatMoney;
-  
 
   readonly receiptUrl = computed(() =>
     this.viewer()?.userId === this.auth.user()?.id ? (this.viewer()?.url ?? '') : '',
@@ -122,9 +121,7 @@ export class Tab2Page implements OnDestroy {
   readonly expenseDetailId = signal<string | null>(null);
   readonly formOpen = signal(false);
 
-  readonly expenseDetail = computed(() =>
-    this.expenses().find((expense) => expense.id === this.expenseDetailId()),
-  );
+  readonly expenseDetail = computed(() => this.expenses().find((expense) => expense.id === this.expenseDetailId()));
 
   readonly ready = computed(() => !this.loading() && this.currentData() !== null);
 
@@ -151,7 +148,7 @@ export class Tab2Page implements OnDestroy {
   shareAmounts: Record<string, string> = {};
 
   async openAccount(): Promise<void> {
-  await this.router.navigateByUrl('/auth');
+    await this.router.navigateByUrl('/auth');
   }
 
   async ionViewWillEnter(): Promise<void> {
