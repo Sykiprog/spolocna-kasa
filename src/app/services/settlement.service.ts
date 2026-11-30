@@ -115,12 +115,7 @@ export class SettlementService {
     return userId;
   }
 
-  async bulkUpdate(
-  groupId: string,
-  memberId: string,
-  action: 'report' | 'confirm',
-  revision: string,
-  ): Promise<number> {
+  async bulkUpdate(groupId: string, memberId: string, action: 'report' | 'confirm', revision: string): Promise<number> {
     const userId = this.requireUser();
 
     const { data, error } = await this.client.rpc('bulk_expense_settlements', {

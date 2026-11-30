@@ -57,9 +57,7 @@ export class Tab1Page {
   readonly selectedGroupId = signal<string | null>(null);
   readonly groupForm = signal<'create' | 'join' | null>(null);
 
-  readonly selectedGroup = computed(() =>
-    this.groups().find((group) => group.id === this.selectedGroupId()),
-  );
+  readonly selectedGroup = computed(() => this.groups().find((group) => group.id === this.selectedGroupId()));
 
   readonly loading = signal(false);
   readonly busy = signal(false);

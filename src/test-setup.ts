@@ -1,6 +1,43 @@
-// Polyfills for running unit tests under jsdom (the default Vitest environment).
-// Ionic components such as ion-menu and ion-split-pane query `window.matchMedia`,
-// which jsdom does not implement.
+import { addIcons } from 'ionicons';
+import {
+  addOutline,
+  arrowBackOutline,
+  arrowDownOutline,
+  arrowUpOutline,
+  chevronDownOutline,
+  chevronForwardOutline,
+  documentTextOutline,
+  ellipsisHorizontal,
+  pencilOutline,
+  peopleOutline,
+  personCircle,
+  personOutline,
+  refreshOutline,
+  scanOutline,
+  timeOutline,
+  walletOutline,
+} from 'ionicons/icons';
+
+addIcons({
+  addOutline,
+  arrowBackOutline,
+  arrowDownOutline,
+  arrowUpOutline,
+  chevronDownOutline,
+  chevronForwardOutline,
+  documentTextOutline,
+  ellipsisHorizontal,
+  pencilOutline,
+  peopleOutline,
+  personCircle,
+  personOutline,
+  refreshOutline,
+  scanOutline,
+  timeOutline,
+  walletOutline,
+});
+
+// Doplnenie pre prostredie jsdom používané unit testami.
 if (!window.matchMedia) {
   window.matchMedia = (query: string): MediaQueryList =>
     ({

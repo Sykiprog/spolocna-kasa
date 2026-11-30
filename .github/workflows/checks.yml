@@ -1,0 +1,69 @@
+name: Kontroly
+
+on:
+  push:
+    branches:
+      - main
+      - chore/finalizacia
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kontroly-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, testy a build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    env:
+      CI: "true"
+      NG_CLI_ANALYTICS: "false"
+
+    steps:
+      - name: Stiahnut zdrojovy kod
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Nastavit Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Nainstalovat zavislosti
+        run: npm ci
+
+      - name: Skontrolovat lint a formatovanie
+        run: npm run lint
+
+      - name: Spustit unit testy
+        run: npm run test:unit
+
+      - name: Zostavit produkcnu aplikaciu
+        run: npm run build
+
+      - name: Nainstalovat Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Spustit E2E testy
+        run: npm run test:e2e
+
+      - name: Ulozit podklady pri chybe
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vysledky-testov
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
